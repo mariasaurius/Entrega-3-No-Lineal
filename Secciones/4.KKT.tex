@@ -1,0 +1,1072 @@
+% =====================================================================
+% Sección 4. Análisis de las condiciones de optimalidad KKT
+% (punto 2.2 de las directrices de la segunda entrega)
+% 4.1-4.6: forma del problema, lagrangiano, multiplicadores y condiciones
+%          KKT particularizadas.
+% 4.7-4.12: necesidad (LICQ), convexidad, condiciones de segundo orden,
+%          suficiencia, varios óptimos locales, puntos KKT que no son mínimos.
+% El encabezado \section y la etiqueta sec:kkt están en main.tex
+% =====================================================================
+En esta sección se escriben las condiciones de Karush--Kuhn--Tucker (KKT) del
+modelo revisado~\eqref{eq:Pn}. Primero se lleva el problema a la forma en que
+está enunciado el teorema del curso; luego se construye la función lagrangiana,
+se identifican los multiplicadores, se calculan los gradientes y se
+particularizan las condiciones (Secciones~\ref{subsec:forma_kkt}
+a~\ref{subsec:kkt_particular}). Después se analiza cuándo estas condiciones son
+necesarias y cuándo son suficientes para la optimalidad local
+(Secciones~\ref{subsec:licq} a~\ref{subsec:resumen_kkt}).
+
+La Figura~\ref{fig:mapa} resume este camino: qué pregunta responde cada parte
+del análisis, qué resultado se obtiene y para qué se usa después, hasta llegar a
+los algoritmos (Sección~\ref{sec:algoritmos}) y a la estrategia de solución
+(Sección~\ref{sec:estrategia}).
+
+\input{Secciones/4.Mapa}
+
+% ---------------------------------------------------------------------
+\subsection{Forma del problema para aplicar las condiciones KKT}
+\label{subsec:forma_kkt}
+
+Las condiciones KKT del curso están enunciadas para el problema
+general
+\begin{equation}\label{eq:forma_nw}
+  \min_{z\in\mathbb{R}^n} f(z)\qquad\text{sujeto a}\qquad
+  c_i(z)=0,\ \ i\in\mathcal{E},\qquad c_i(z)\ge 0,\ \ i\in\mathcal{I},
+\end{equation}
+donde $\mathcal{E}$ e $\mathcal{I}$ son los conjuntos de índices de las
+restricciones de igualdad y de desigualdad. El modelo~\eqref{eq:Pn} es de
+maximización y sus restricciones son cotas. Para usar el teorema tal como está
+enunciado se hacen dos cambios de escritura. Ninguno modifica el problema.
+
+\paragraph{De maximizar $\eta_n$ a minimizar $f_n$.}
+Se define
+\begin{equation}\label{eq:fn}
+  f_n(z)=-\eta_n(z),\qquad n\in\{1,2\}.
+\end{equation}
+Multiplicar una desigualdad por $-1$ invierte su sentido, de modo que
+\[
+  \eta_n(z)\le\eta_n(z^*)\ \ \forall z\in\Omega
+  \iff
+  f_n(z)\ge f_n(z^*)\ \ \forall z\in\Omega,
+\]
+y lo mismo vale si la desigualdad se pide solo para los $z\in\Omega$ cercanos a
+$z^*$. Por lo tanto, los maximizadores (globales y locales) de $\eta_n$ en
+$\Omega$ son exactamente los minimizadores (globales y locales) de $f_n$ en
+$\Omega$, y $\max\eta_n=-\min f_n$. A diferencia de la primera entrega, donde
+$f_n$ denotaba la eficiencia, en este documento $\eta_n$ es la eficiencia y
+$f_n$ es la función que se minimiza. De~\eqref{eq:eta_cod},
+\begin{equation}\label{eq:fn_explicita}
+\begin{aligned}
+  f_n(z) ={}& -\beta_0^{(n)} - \beta_1^{(n)} z_1 - \beta_2^{(n)} z_2
+              - \beta_3^{(n)} z_3
+              - \beta_{12}\, z_1 z_2 - \beta_{13}\, z_1 z_3 - \beta_{23}\, z_2 z_3\\
+            & - \beta_{11}\, z_1^2 - \beta_{22}\, z_2^2 - \beta_{33}\, z_3^2 .
+\end{aligned}
+\end{equation}
+
+\paragraph{De cotas a restricciones $c_i(z)\ge 0$.}
+Cada cota se escribe como una función que debe ser no negativa. Por ejemplo,
+$z_1\ge -1$ equivale a $z_1+1\ge 0$, y $z_1\le 1$ equivale a $1-z_1\ge 0$. Así se
+obtienen las seis restricciones de la Tabla~\ref{tab:restr_c}. No hay
+restricciones de igualdad, de modo que
+\[
+  \mathcal{E}=\emptyset,\qquad \mathcal{I}=\{1,2,3,4,5,6\}.
+\]
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}clllc@{}}
+\toprule
+$i$ & Restricción $c_i(z)\ge 0$ & Cota & En unidades físicas & Multiplicador\\
+\midrule
+1 & $c_1(z)=z_1+1\ge 0$ & $z_1\ge -1$ & $\alpha\ge 90^\circ$      & $\lambda_1$\\
+2 & $c_2(z)=1-z_1\ge 0$ & $z_1\le 1$  & $\alpha\le 95^\circ$      & $\lambda_2$\\
+3 & $c_3(z)=z_2+1\ge 0$ & $z_2\ge -1$ & $d_j\ge 10$ mm            & $\lambda_3$\\
+4 & $c_4(z)=1-z_2\ge 0$ & $z_2\le 1$  & $d_j\le 14$ mm            & $\lambda_4$\\
+5 & $c_5(z)=z_3+1\ge 0$ & $z_3\ge -1$ & $N_{sod}\ge 40$ mm        & $\lambda_5$\\
+6 & $c_6(z)=1-z_3\ge 0$ & $z_3\le 1$  & $N_{sod}\le 60$ mm        & $\lambda_6$\\
+\bottomrule
+\end{tabular}
+\caption{Restricciones del problema en la forma $c_i(z)\ge 0$ y multiplicador de
+Lagrange asociado a cada una.}
+\label{tab:restr_c}
+\end{table}
+
+Con estos dos cambios, para cada $n\in\{1,2\}$ el problema queda en la
+forma~\eqref{eq:forma_nw}:
+\begin{equation}\label{eq:Pmin}
+  \min_{z\in\mathbb{R}^3}\ f_n(z)\qquad\text{sujeto a}\qquad c_i(z)\ge 0,\quad i=1,\dots,6.
+\end{equation}
+Su conjunto factible es el mismo cubo $\Omega=[-1,1]^3$ de~\eqref{eq:Omega}.
+
+% ---------------------------------------------------------------------
+\subsection{Función lagrangiana y multiplicadores de Lagrange}
+\label{subsec:lagrangiano}
+
+Para el problema~\eqref{eq:forma_nw}, la función lagrangiana es 
+\[
+  \mathcal{L}(z,\lambda)=f(z)-\sum_{i\in\mathcal{E}\cup\mathcal{I}}\lambda_i\,c_i(z).
+\]
+En el problema~\eqref{eq:Pmin} hay seis restricciones, de modo que hay seis
+multiplicadores de Lagrange (variables duales), uno por cada cota, como se
+indica en la última columna de la Tabla~\ref{tab:restr_c}:
+\[
+  \lambda=(\lambda_1,\lambda_2,\lambda_3,\lambda_4,\lambda_5,\lambda_6)^\top\in\mathbb{R}^6 .
+\]
+Los multiplicadores $\lambda_1$, $\lambda_3$ y $\lambda_5$ corresponden a las
+cotas inferiores de $z_1$, $z_2$ y $z_3$, y $\lambda_2$, $\lambda_4$ y
+$\lambda_6$ a las cotas superiores. Todos están asociados a restricciones de
+desigualdad; como $\mathcal{E}=\emptyset$, no hay multiplicadores asociados a
+igualdades. La función lagrangiana del problema es
+\begin{equation}\label{eq:lagrangiano}
+\begin{aligned}
+  \mathcal{L}(z,\lambda)
+  ={}& f_n(z)-\sum_{i=1}^{6}\lambda_i\,c_i(z)\\
+  ={}& f_n(z)
+       -\lambda_1(z_1+1)-\lambda_2(1-z_1)
+       -\lambda_3(z_2+1)-\lambda_4(1-z_2)
+       -\lambda_5(z_3+1)-\lambda_6(1-z_3),
+\end{aligned}
+\end{equation}
+con $f_n$ dada por~\eqref{eq:fn_explicita}.
+
+% ---------------------------------------------------------------------
+\subsection{Condiciones KKT generales}\label{subsec:kkt_general}
+
+En un punto factible $z$, una restricción de desigualdad está \emph{activa} si
+$c_i(z)=0$ e \emph{inactiva} si $c_i(z)>0$. El conjunto activo
+$\mathcal{A}(z)$ está formado por los índices de las igualdades y de las
+desigualdades activas . En el
+problema~\eqref{eq:Pmin}, la restricción $c_1$ está activa cuando $z_1=-1$, la
+restricción $c_2$ cuando $z_1=1$, y así sucesivamente: las restricciones activas
+indican en qué caras del cubo está el punto.
+
+\medskip
+\noindent\textbf{Teorema (condiciones necesarias de primer orden).} Supóngase que $z^*$ es una solución local
+de~\eqref{eq:forma_nw}, que $f$ y las $c_i$ son continuamente diferenciables y
+que la condición LICQ se cumple en $z^*$. Entonces existe un vector de
+multiplicadores de Lagrange $\lambda^*$, con componentes $\lambda_i^*$,
+$i\in\mathcal{E}\cup\mathcal{I}$, tal que
+\begin{subequations}\label{eq:kkt_general}
+\begin{align}
+  \nabla_z\mathcal{L}(z^*,\lambda^*) &= 0, \label{eq:kkt_a}\\
+  c_i(z^*) &= 0 \quad\text{para todo } i\in\mathcal{E}, \label{eq:kkt_b}\\
+  c_i(z^*) &\ge 0 \quad\text{para todo } i\in\mathcal{I}, \label{eq:kkt_c}\\
+  \lambda_i^* &\ge 0 \quad\text{para todo } i\in\mathcal{I}, \label{eq:kkt_d}\\
+  \lambda_i^*\,c_i(z^*) &= 0 \quad\text{para todo } i\in\mathcal{E}\cup\mathcal{I}. \label{eq:kkt_e}
+\end{align}
+\end{subequations}
+
+\medskip
+La condición~\eqref{eq:kkt_a} se llama \emph{estacionariedad};
+\eqref{eq:kkt_b} y~\eqref{eq:kkt_c} son la \emph{factibilidad} del punto;
+\eqref{eq:kkt_d} es la no negatividad de los multiplicadores (factibilidad
+dual), y~\eqref{eq:kkt_e} es la \emph{complementariedad}: para cada
+restricción, o bien está activa, o bien su multiplicador es cero (o ambas
+cosas). La hipótesis LICQ, que es la que garantiza que las condiciones sean
+necesarias, se analiza en la Sección~\ref{subsec:licq}.
+
+% ---------------------------------------------------------------------
+\subsection{Gradientes de la función objetivo y de las restricciones}
+\label{subsec:gradientes}
+
+\paragraph{Gradiente de $f_n$.}
+La Tabla~\ref{tab:derivadas} muestra la derivada parcial de cada término
+de~\eqref{eq:fn_explicita} respecto a cada variable. Se usan las reglas
+$\partial(a z_i)/\partial z_i=a$, $\partial(a z_i z_k)/\partial z_i=a z_k$ y
+$\partial(a z_i^2)/\partial z_i=2a z_i$; un término que no contiene la variable
+tiene derivada cero.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Término de $f_n$ & $\partial/\partial z_1$ & $\partial/\partial z_2$ & $\partial/\partial z_3$\\
+\midrule
+$-\beta_0^{(n)}$        & $0$ & $0$ & $0$\\
+$-\beta_1^{(n)} z_1$    & $-\beta_1^{(n)}$ & $0$ & $0$\\
+$-\beta_2^{(n)} z_2$    & $0$ & $-\beta_2^{(n)}$ & $0$\\
+$-\beta_3^{(n)} z_3$    & $0$ & $0$ & $-\beta_3^{(n)}$\\
+$-\beta_{12}\,z_1z_2$   & $-\beta_{12}\,z_2$ & $-\beta_{12}\,z_1$ & $0$\\
+$-\beta_{13}\,z_1z_3$   & $-\beta_{13}\,z_3$ & $0$ & $-\beta_{13}\,z_1$\\
+$-\beta_{23}\,z_2z_3$   & $0$ & $-\beta_{23}\,z_3$ & $-\beta_{23}\,z_2$\\
+$-\beta_{11}\,z_1^2$    & $-2\beta_{11}\,z_1$ & $0$ & $0$\\
+$-\beta_{22}\,z_2^2$    & $0$ & $-2\beta_{22}\,z_2$ & $0$\\
+$-\beta_{33}\,z_3^2$    & $0$ & $0$ & $-2\beta_{33}\,z_3$\\
+\bottomrule
+\end{tabular}
+\caption{Derivadas parciales de cada término de $f_n$.}
+\label{tab:derivadas}
+\end{table}
+
+Sumando cada columna se obtienen las tres derivadas parciales:
+\begin{equation}\label{eq:grad_f}
+\begin{aligned}
+  \frac{\partial f_n}{\partial z_1} &= -\beta_1^{(n)} - 2\beta_{11}\,z_1 - \beta_{12}\,z_2 - \beta_{13}\,z_3,\\
+  \frac{\partial f_n}{\partial z_2} &= -\beta_2^{(n)} - \beta_{12}\,z_1 - 2\beta_{22}\,z_2 - \beta_{23}\,z_3,\\
+  \frac{\partial f_n}{\partial z_3} &= -\beta_3^{(n)} - \beta_{13}\,z_1 - \beta_{23}\,z_2 - 2\beta_{33}\,z_3 .
+\end{aligned}
+\end{equation}
+Al reemplazar los coeficientes de la Tabla~\ref{tab:coef_cod} (por ejemplo,
+$-2\beta_{11}=-2(0.011317)=-0.022634$ y $-2\beta_{22}=-2(-0.002808)=0.005616$),
+para una boquilla se obtiene
+\begin{equation}\label{eq:grad_f1}
+  \nabla f_1(z)=
+  \begin{pmatrix}
+    0.020450 - 0.022634\,z_1 + 0.003719\,z_2 + 0.001906\,z_3\\
+    0.006575 + 0.003719\,z_1 + 0.005616\,z_2 + 0.001969\,z_3\\
+    0.013190 + 0.001906\,z_1 + 0.001969\,z_2 - 0.008734\,z_3
+  \end{pmatrix},
+\end{equation}
+y para dos boquillas,
+\begin{equation}\label{eq:grad_f2}
+  \nabla f_2(z)=
+  \begin{pmatrix}
+    0.022850 - 0.022634\,z_1 + 0.003719\,z_2 + 0.001906\,z_3\\
+    0.009425 + 0.003719\,z_1 + 0.005616\,z_2 + 0.001969\,z_3\\
+    0.012910 + 0.001906\,z_1 + 0.001969\,z_2 - 0.008734\,z_3
+  \end{pmatrix}.
+\end{equation}
+Los dos gradientes solo difieren en los términos constantes, porque los
+coeficientes de los términos de segundo grado son iguales para $n=1$ y $n=2$.
+
+\paragraph{Gradientes de las restricciones.}
+Cada restricción depende de una sola variable y es lineal, de modo que su
+gradiente es constante. Por ejemplo, para $c_1(z)=z_1+1$ se tiene
+$\partial c_1/\partial z_1=1$ y $\partial c_1/\partial z_2=\partial c_1/\partial z_3=0$;
+para $c_2(z)=1-z_1$ se tiene $\partial c_2/\partial z_1=-1$. En total,
+\begin{equation}\label{eq:grad_c}
+\begin{aligned}
+  \nabla c_1 &= \begin{pmatrix}1\\0\\0\end{pmatrix}, &
+  \nabla c_2 &= \begin{pmatrix}-1\\0\\0\end{pmatrix}, &
+  \nabla c_3 &= \begin{pmatrix}0\\1\\0\end{pmatrix},\\[4pt]
+  \nabla c_4 &= \begin{pmatrix}0\\-1\\0\end{pmatrix}, &
+  \nabla c_5 &= \begin{pmatrix}0\\0\\1\end{pmatrix}, &
+  \nabla c_6 &= \begin{pmatrix}0\\0\\-1\end{pmatrix}.
+\end{aligned}
+\end{equation}
+Los gradientes de las cotas inferiores ($c_1$, $c_3$, $c_5$) tienen un $1$ en
+la posición de su variable y ceros en las demás, y los de las cotas superiores
+($c_2$, $c_4$, $c_6$) tienen un $-1$. Cada gradiente apunta hacia el interior
+del cubo, que es el lado donde la restricción correspondiente se cumple.
+
+\paragraph{Gradiente de la función lagrangiana.}
+La función lagrangiana~\eqref{eq:lagrangiano} es $f_n(z)$ menos una suma de
+seis términos de la forma $\lambda_i\,c_i(z)$. El gradiente de una suma es la
+suma de los gradientes, y al derivar respecto a $z$ los multiplicadores
+$\lambda_i$ se tratan como constantes. Por lo tanto,
+\[
+  \nabla_z\mathcal{L}(z,\lambda)=\nabla f_n(z)-\sum_{i=1}^{6}\lambda_i\,\nabla c_i .
+\]
+Se escribe la suma término a término, reemplazando cada gradiente por el
+vector constante de~\eqref{eq:grad_c}:
+\begin{align*}
+  \sum_{i=1}^{6}\lambda_i\,\nabla c_i
+  &=\lambda_1\begin{pmatrix}1\\0\\0\end{pmatrix}
+   +\lambda_2\begin{pmatrix}-1\\0\\0\end{pmatrix}
+   +\lambda_3\begin{pmatrix}0\\1\\0\end{pmatrix}
+   +\lambda_4\begin{pmatrix}0\\-1\\0\end{pmatrix}
+   +\lambda_5\begin{pmatrix}0\\0\\1\end{pmatrix}
+   +\lambda_6\begin{pmatrix}0\\0\\-1\end{pmatrix}\\[6pt]
+  &=\begin{pmatrix}\lambda_1\\0\\0\end{pmatrix}
+   +\begin{pmatrix}-\lambda_2\\0\\0\end{pmatrix}
+   +\begin{pmatrix}0\\\lambda_3\\0\end{pmatrix}
+   +\begin{pmatrix}0\\-\lambda_4\\0\end{pmatrix}
+   +\begin{pmatrix}0\\0\\\lambda_5\end{pmatrix}
+   +\begin{pmatrix}0\\0\\-\lambda_6\end{pmatrix}\\[6pt]
+  &=\begin{pmatrix}\lambda_1-\lambda_2\\ \lambda_3-\lambda_4\\ \lambda_5-\lambda_6\end{pmatrix}.
+\end{align*}
+En la segunda línea se multiplicó cada escalar $\lambda_i$ por su vector, y en
+la tercera se sumaron los seis vectores componente por componente. Como cada
+restricción depende de una sola variable, en cada componente solo sobreviven
+dos multiplicadores: los de las dos cotas de esa variable. Por ejemplo, en la
+primera componente solo aportan $\lambda_1(1)=\lambda_1$ y
+$\lambda_2(-1)=-\lambda_2$; los otros cuatro vectores tienen un cero en esa
+posición.
+
+Por otro lado, $\nabla f_n(z)$ es el vector de las tres derivadas parciales
+de~\eqref{eq:grad_f}. Restando los dos vectores componente por componente,
+\[
+  \nabla_z\mathcal{L}(z,\lambda)
+  =\begin{pmatrix}
+    \dfrac{\partial f_n}{\partial z_1}\\[10pt]
+    \dfrac{\partial f_n}{\partial z_2}\\[10pt]
+    \dfrac{\partial f_n}{\partial z_3}
+  \end{pmatrix}
+  -\begin{pmatrix}\lambda_1-\lambda_2\\[10pt] \lambda_3-\lambda_4\\[10pt] \lambda_5-\lambda_6\end{pmatrix},
+\]
+y, como $-(\lambda_1-\lambda_2)=-\lambda_1+\lambda_2$ (y lo mismo en las otras
+componentes), se obtiene
+\begin{equation}\label{eq:grad_L}
+  \nabla_z\mathcal{L}(z,\lambda)=
+  \begin{pmatrix}
+    \dfrac{\partial f_n}{\partial z_1}-\lambda_1+\lambda_2\\[10pt]
+    \dfrac{\partial f_n}{\partial z_2}-\lambda_3+\lambda_4\\[10pt]
+    \dfrac{\partial f_n}{\partial z_3}-\lambda_5+\lambda_6
+  \end{pmatrix}.
+\end{equation}
+
+% ---------------------------------------------------------------------
+\subsection{Condiciones KKT del problema}\label{subsec:kkt_particular}
+
+Al sustituir~\eqref{eq:grad_L} y las restricciones de la
+Tabla~\ref{tab:restr_c} en~\eqref{eq:kkt_general}, las condiciones KKT del
+problema~\eqref{eq:Pmin} son las siguientes. Un punto $z^*=(z_1,z_2,z_3)^\top$
+las satisface si existe
+$\lambda^*=(\lambda_1,\dots,\lambda_6)^\top$ tal que:
+
+\paragraph{(a) Estacionariedad.}
+\begin{equation}\label{eq:kkt_est}
+\begin{aligned}
+  -\beta_1^{(n)} - 2\beta_{11}\,z_1 - \beta_{12}\,z_2 - \beta_{13}\,z_3 - \lambda_1 + \lambda_2 &= 0,\\
+  -\beta_2^{(n)} - \beta_{12}\,z_1 - 2\beta_{22}\,z_2 - \beta_{23}\,z_3 - \lambda_3 + \lambda_4 &= 0,\\
+  -\beta_3^{(n)} - \beta_{13}\,z_1 - \beta_{23}\,z_2 - 2\beta_{33}\,z_3 - \lambda_5 + \lambda_6 &= 0.
+\end{aligned}
+\end{equation}
+Con los valores numéricos, para una boquilla ($n=1$),
+\begin{equation}\label{eq:kkt_est1}
+\begin{aligned}
+  0.020450 - 0.022634\,z_1 + 0.003719\,z_2 + 0.001906\,z_3 - \lambda_1 + \lambda_2 &= 0,\\
+  0.006575 + 0.003719\,z_1 + 0.005616\,z_2 + 0.001969\,z_3 - \lambda_3 + \lambda_4 &= 0,\\
+  0.013190 + 0.001906\,z_1 + 0.001969\,z_2 - 0.008734\,z_3 - \lambda_5 + \lambda_6 &= 0,
+\end{aligned}
+\end{equation}
+y para dos boquillas ($n=2$),
+\begin{equation}\label{eq:kkt_est2}
+\begin{aligned}
+  0.022850 - 0.022634\,z_1 + 0.003719\,z_2 + 0.001906\,z_3 - \lambda_1 + \lambda_2 &= 0,\\
+  0.009425 + 0.003719\,z_1 + 0.005616\,z_2 + 0.001969\,z_3 - \lambda_3 + \lambda_4 &= 0,\\
+  0.012910 + 0.001906\,z_1 + 0.001969\,z_2 - 0.008734\,z_3 - \lambda_5 + \lambda_6 &= 0.
+\end{aligned}
+\end{equation}
+
+\paragraph{(b) Factibilidad.}
+No hay condiciones de igualdad, porque $\mathcal{E}=\emptyset$. Las de
+desigualdad son
+\begin{equation}\label{eq:kkt_fact}
+  z_1+1\ge 0,\quad 1-z_1\ge 0,\quad z_2+1\ge 0,\quad 1-z_2\ge 0,\quad
+  z_3+1\ge 0,\quad 1-z_3\ge 0,
+\end{equation}
+es decir, $z^*\in\Omega=[-1,1]^3$.
+
+\paragraph{(c) No negatividad de los multiplicadores.}
+\begin{equation}\label{eq:kkt_dual}
+  \lambda_1\ge 0,\quad \lambda_2\ge 0,\quad \lambda_3\ge 0,\quad
+  \lambda_4\ge 0,\quad \lambda_5\ge 0,\quad \lambda_6\ge 0 .
+\end{equation}
+
+\paragraph{(d) Complementariedad.}
+\begin{equation}\label{eq:kkt_comp}
+\begin{aligned}
+  \lambda_1(z_1+1)&=0, & \lambda_2(1-z_1)&=0,\\
+  \lambda_3(z_2+1)&=0, & \lambda_4(1-z_2)&=0,\\
+  \lambda_5(z_3+1)&=0, & \lambda_6(1-z_3)&=0 .
+\end{aligned}
+\end{equation}
+
+En total hay nueve incógnitas (las tres variables $z_1,z_2,z_3$ y los seis
+multiplicadores) y nueve ecuaciones (tres de estacionariedad y seis de
+complementariedad), junto con doce desigualdades (seis de factibilidad y seis
+de no negatividad). Las ecuaciones de complementariedad son no lineales, porque
+contienen productos entre multiplicadores y variables.
+
+
+% =====================================================================
+\subsection{Cualificación de restricciones: la condición LICQ}
+\label{subsec:licq}
+
+El teorema de las condiciones necesarias de primer orden
+(Sección~\ref{subsec:kkt_general}) tiene tres hipótesis: que $z^*$ sea una
+solución local, que $f$ y las $c_i$ sean continuamente diferenciables, y que
+en $z^*$ se cumpla la condición LICQ. Solo cuando se cumplen las tres, el
+teorema garantiza que $z^*$ satisface las condiciones KKT. Si la LICQ fallara
+en algún punto, podría existir una solución local que no cumple las
+condiciones KKT, y al buscar la solución entre los puntos KKT se podría
+perder.
+
+La segunda hipótesis ya se sabe que se cumple: $f_n$ y las $c_i$ son
+polinomios, y los polinomios tienen derivadas continuas. En esta sección se
+comprueba la tercera, la LICQ, para el problema~\eqref{eq:Pmin}.
+
+\paragraph{Cuándo está activa cada restricción.}
+Una restricción de desigualdad $c_i(z)\ge 0$ está \emph{activa} en un punto
+$z$ si $c_i(z)=0$, y el \emph{conjunto activo} $\mathcal{A}(z)$ está formado
+por los índices de las restricciones activas
+(Sección~\ref{subsec:kkt_general}). En el problema, cada restricción es una
+cota sobre una sola variable, y está activa exactamente cuando la variable
+está en el extremo correspondiente de su rango. Por ejemplo,
+$c_1(z)=z_1+1=0$ solo si $z_1=-1$, es decir, cuando el ángulo de la boquilla
+está en su valor mínimo de $90^\circ$. La Tabla~\ref{tab:activas} muestra los
+seis casos, junto con el gradiente de cada restricción, calculado
+en~\eqref{eq:grad_c}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}clccc@{}}
+\toprule
+$i$ & Restricción & Está activa si & En unidades físicas & Gradiente $\nabla c_i$\\
+\midrule
+1 & $c_1(z)=z_1+1\ge 0$ & $z_1=-1$ & $\alpha=90^\circ$  & $(1,0,0)^\top$\\
+2 & $c_2(z)=1-z_1\ge 0$ & $z_1=1$  & $\alpha=95^\circ$  & $(-1,0,0)^\top$\\
+3 & $c_3(z)=z_2+1\ge 0$ & $z_2=-1$ & $d_j=10$ mm        & $(0,1,0)^\top$\\
+4 & $c_4(z)=1-z_2\ge 0$ & $z_2=1$  & $d_j=14$ mm        & $(0,-1,0)^\top$\\
+5 & $c_5(z)=z_3+1\ge 0$ & $z_3=-1$ & $N_{sod}=40$ mm    & $(0,0,1)^\top$\\
+6 & $c_6(z)=1-z_3\ge 0$ & $z_3=1$  & $N_{sod}=60$ mm    & $(0,0,-1)^\top$\\
+\bottomrule
+\end{tabular}
+\caption{Condición para que cada restricción esté activa y su gradiente.}
+\label{tab:activas}
+\end{table}
+
+\noindent Así, en un punto del interior del cubo ninguna restricción está
+activa; en un punto de una cara hay una activa; en un punto de una arista hay
+dos; y en un vértice hay tres.
+
+\paragraph{Qué pide la LICQ.}
+La condición que aparece en el teorema es la siguiente.
+
+\medskip
+\noindent\textbf{Definición (LICQ).} En un punto factible $z$ se cumple la
+condición de independencia lineal de las restricciones (LICQ) si el conjunto
+de gradientes de las restricciones activas, $\{\nabla c_i(z): i\in\mathcal{A}(z)\}$,
+es linealmente independiente.
+
+\medskip
+Recuérdese que unos vectores $v_1,\dots,v_k$ son \emph{linealmente
+independientes} si la única forma de obtener el vector cero como combinación
+de ellos,
+\[
+  a_1v_1+a_2v_2+\cdots+a_kv_k=0,
+\]
+es con todos los coeficientes iguales a cero: $a_1=a_2=\cdots=a_k=0$. Si
+existe una combinación igual a cero con algún coeficiente distinto de cero, los
+vectores son \emph{linealmente dependientes}. Si no hay restricciones activas,
+el conjunto de gradientes es vacío y la condición se cumple sin nada que
+comprobar.
+
+\paragraph{Las dos cotas de una misma variable nunca están activas a la vez.}
+Para $z_1$, la cota inferior ($c_1$) está activa cuando $z_1=-1$ y la superior
+($c_2$) cuando $z_1=1$. Como $z_1$ no puede valer $-1$ y $1$ al mismo tiempo,
+$c_1$ y $c_2$ no pueden estar activas a la vez. Lo mismo ocurre con $c_3$ y
+$c_4$ (las cotas de $z_2$) y con $c_5$ y $c_6$ (las de $z_3$).
+
+Este hecho es el que hace que la LICQ se cumpla. Si las dos cotas de $z_1$
+pudieran estar activas a la vez, sus gradientes $(1,0,0)^\top$ y $(-1,0,0)^\top$
+serían linealmente dependientes, porque
+\[
+  1\cdot(1,0,0)^\top+1\cdot(-1,0,0)^\top=(0,0,0)^\top
+\]
+con coeficientes distintos de cero. Como eso no puede pasar, en cada punto hay
+a lo sumo una restricción activa por variable: a lo sumo una de $c_1,c_2$, a
+lo sumo una de $c_3,c_4$ y a lo sumo una de $c_5,c_6$.
+
+\paragraph{Ejemplos.}
+\begin{itemize}
+  \item \emph{Un punto del interior}, como $z=(0,0,0)$, el centro del cubo.
+  Ninguna restricción está activa, así que la LICQ se cumple.
+  \item \emph{Un punto de una cara}, como $z=(-1,0,0)$. Solo está activa
+  $c_1$, con gradiente $(1,0,0)^\top$. Si $a_1(1,0,0)^\top=(0,0,0)^\top$,
+  entonces $a_1=0$. La LICQ se cumple.
+  \item \emph{Un vértice}, como $z=(-1,1,-1)$, que corresponde a
+  $(90^\circ,\,14\text{ mm},\,40\text{ mm})$. Están activas $c_1$, $c_4$ y $c_5$.
+  Una combinación de sus gradientes es
+  \[
+    a_1\begin{pmatrix}1\\0\\0\end{pmatrix}
+    +a_4\begin{pmatrix}0\\-1\\0\end{pmatrix}
+    +a_5\begin{pmatrix}0\\0\\1\end{pmatrix}
+    =\begin{pmatrix}a_1\\-a_4\\a_5\end{pmatrix}.
+  \]
+  Para que este vector sea cero, cada componente debe ser cero: $a_1=0$,
+  $-a_4=0$ y $a_5=0$. La única combinación igual a cero es la que tiene todos
+  los coeficientes nulos, así que la LICQ se cumple.
+\end{itemize}
+
+El ejemplo del vértice muestra por qué funciona en general: cada gradiente
+activo tiene un único número distinto de cero ($1$ o $-1$), y como cada
+variable aporta a lo sumo una restricción activa, esos números están
+en posiciones distintas. Al combinarlos, cada coeficiente queda solo en su
+propia componente y tiene que ser cero.
+
+\medskip
+\noindent\textbf{Proposición 2.} En el problema~\eqref{eq:Pmin}, la condición
+LICQ se cumple en todo punto $z\in\Omega$.
+
+\noindent\textit{Demostración.} Sea $z\in\Omega$.
+\begin{enumerate}
+  \item Si ninguna restricción está activa ($z$ en el interior del cubo), el
+  conjunto de gradientes activos es vacío y la LICQ se cumple.
+  \item En otro caso, como se vio arriba, cada variable $z_j$ tiene a lo sumo una
+  cota activa. Sea $J\subseteq\{1,2,3\}$ el conjunto de las variables que
+  tienen una cota activa. Por la Tabla~\ref{tab:activas}, el gradiente de la
+  cota activa de $z_j$ tiene un $1$ en la posición $j$ si la cota es la
+  inferior ($z_j=-1$), un $-1$ en la posición $j$ si es la superior
+  ($z_j=1$), y ceros en las demás posiciones.
+  \item Se toma una combinación de los gradientes activos igual a cero, con un
+  coeficiente $a_j$ para la cota activa de cada $z_j$, $j\in J$. La componente
+  $j$ de esa combinación solo recibe aporte del gradiente de la cota de $z_j$,
+  porque los demás gradientes tienen un cero en la posición $j$. Por lo tanto,
+  la componente $j$ vale $a_j$ o $-a_j$.
+  \item Como la combinación es el vector cero, cada componente es cero, y
+  entonces $a_j=0$ para todo $j\in J$.
+\end{enumerate}
+La única combinación igual a cero es la que tiene todos los coeficientes
+nulos, así que los gradientes activos son linealmente independientes y la LICQ
+se cumple en $z$. \hfill$\square$
+
+\paragraph{Consecuencias para las condiciones KKT.}
+\begin{enumerate}
+  \item \textbf{Toda solución local es un punto KKT.} Las tres hipótesis del
+  teorema de condiciones necesarias de primer orden se cumplen en todo punto
+  factible. Por lo tanto, toda solución local del problema~\eqref{eq:Pmin}
+  satisface las condiciones \eqref{eq:kkt_est}--\eqref{eq:kkt_comp}. En
+  términos de la turbina: todo máximo local de la eficiencia dentro de la caja
+  de ensayo es un punto KKT.
+  \item \textbf{La solución que se busca está entre los puntos KKT.} Por el
+  teorema de Weierstrass existe un minimizador global de $f_n$ en $\Omega$
+  (Sección~\ref{subsec:modelo_final}). Todo minimizador global es también
+  local, así que por el punto anterior es un punto KKT. Por eso tiene sentido
+  buscar la solución entre los puntos que cumplen las condiciones KKT.
+  \item \textbf{Los multiplicadores son únicos.} Cuando se cumple la LICQ, el
+  vector de multiplicadores $\lambda^*$ asociado a una solución es único.
+\end{enumerate}
+
+% =====================================================================
+\subsection{Convexidad de la función objetivo y del conjunto factible}
+\label{subsec:convexidad}
+
+La Sección~\ref{subsec:licq} mostró que toda solución local es un punto KKT.
+Lo contrario no es automático: un punto que cumple las condiciones KKT no
+tiene por qué ser una solución. Lo que decide si las condiciones KKT bastan es
+la convexidad. Un problema de minimización es \emph{convexo} si su conjunto
+factible es convexo y su función objetivo es convexa en ese conjunto, y en un
+problema convexo toda solución local es global. Además, en un programa
+cuadrático convexo, es decir, con función objetivo cuadrática cuya Hessiana es
+semidefinida positiva y con restricciones lineales, todo punto KKT es una
+solución global. Por eso, si el problema fuera convexo, bastaría encontrar un
+punto KKT. En esta sección se muestra que no lo es, y por eso la
+Sección~\ref{subsec:segundo_orden} estudia qué más
+hace falta.
+
+\paragraph{El conjunto factible es convexo.}
+El cubo $\Omega=[-1,1]^3$ es convexo, como se demostró en la
+Sección~\ref{subsec:modelo_final}: el segmento que une dos puntos del cubo
+queda dentro del cubo.
+
+\paragraph{Qué significa que una función sea convexa.}
+Una función $f$ es convexa en $\Omega$ si para todo par de puntos $z,w\in\Omega$
+y todo número $\theta\in[0,1]$ se cumple
+\begin{equation}\label{eq:def_convexa}
+  f\big(\theta z+(1-\theta)w\big)\le \theta f(z)+(1-\theta)f(w).
+\end{equation}
+En la definición se usa la letra $\theta$, y no $\alpha$, para no confundir este
+número con el ángulo $\alpha$ de la boquilla. El punto $\theta z+(1-\theta)w$
+está en el segmento que une $z$ con $w$: con $\theta=1$ es $z$, con $\theta=0$
+es $w$, y con valores intermedios es un punto entre los dos. El lado derecho
+es un promedio ponderado de $f(z)$ y $f(w)$.
+
+En el contraejemplo se usa $\theta=\tfrac12$. Al reemplazar en~\eqref{eq:def_convexa}:
+\begin{itemize}
+  \item el lado izquierdo es $f\big(\tfrac12 z+\tfrac12 w\big)=f\big(\tfrac{z+w}{2}\big)$.
+  Cada componente de $\tfrac{z+w}{2}$ es el promedio de las componentes de $z$
+  y de $w$, así que $\tfrac{z+w}{2}$ es el \emph{punto medio} entre $z$ y $w$;
+  \item el lado derecho es $\tfrac12 f(z)+\tfrac12 f(w)=\tfrac{f(z)+f(w)}{2}$, el
+  \emph{promedio} de los dos valores.
+\end{itemize}
+Así, con $\theta=\tfrac12$ la definición dice que
+\[
+  f\Big(\frac{z+w}{2}\Big)\le\frac{f(z)+f(w)}{2}:
+\]
+el valor de $f$ en el punto medio no puede superar el promedio de los valores
+en los extremos. Si $f$ es convexa, esto se cumple para \emph{todo} par de
+puntos. Por eso, para demostrar que $f$ \emph{no} es convexa basta encontrar un
+solo par $z,w$ en el que falle.
+
+\paragraph{Un contraejemplo con el ángulo de la boquilla.}
+Se toman dos configuraciones de la turbina que solo difieren en el ángulo, con
+el diámetro y la distancia en el centro de sus rangos ($d_j=12$~mm,
+$N_{sod}=50$~mm): una con $\alpha=90^\circ$ y otra con $\alpha=95^\circ$. Para
+escribirlas en las variables del problema se usan las variables codificadas de
+la Sección~\ref{subsec:codificadas},
+\[
+  z_1=\frac{\alpha-92.5}{2.5},\qquad z_2=\frac{d_j-12}{2},\qquad z_3=\frac{N_{sod}-50}{10}.
+\]
+Con $d_j=12$ y $N_{sod}=50$ se obtiene $z_2=0$ y $z_3=0$. Para el ángulo,
+\[
+  \alpha=90^\circ:\ z_1=\frac{90-92.5}{2.5}=\frac{-2.5}{2.5}=-1,
+  \qquad
+  \alpha=95^\circ:\ z_1=\frac{95-92.5}{2.5}=\frac{2.5}{2.5}=1 .
+\]
+Así, las dos configuraciones son $z=(-1,0,0)$ y $w=(1,0,0)$. Su punto medio es
+\[
+  \frac{z+w}{2}=\Big(\frac{-1+1}{2},\,\frac{0+0}{2},\,\frac{0+0}{2}\Big)=(0,0,0),
+\]
+que corresponde a $\alpha=92.5^\circ+2.5^\circ\cdot 0=92.5^\circ$, con $d_j=12$~mm y
+$N_{sod}=50$~mm: la configuración con el ángulo en el centro de su rango.
+
+Como $z_2=z_3=0$ en los tres puntos, todos los términos de
+$f_n$~\eqref{eq:fn_explicita} que contienen $z_2$ o $z_3$ valen cero, y queda
+\[
+  f_n(z_1,0,0)=-\beta_0^{(n)}-\beta_1^{(n)}z_1-\beta_{11}\,z_1^2 .
+\]
+Para dos boquillas ($\beta_0^{(2)}=0.668212$, $\beta_1^{(2)}=-0.022850$,
+$\beta_{11}=0.011317$):
+\begin{align*}
+  f_2(-1,0,0)&=-0.668212-(-0.022850)(-1)-0.011317\,(-1)^2\\
+             &=-0.668212-0.022850-0.011317=-0.702379,\\[4pt]
+  f_2(1,0,0)&=-0.668212-(-0.022850)(1)-0.011317\,(1)^2\\
+             &=-0.668212+0.022850-0.011317=-0.656679,\\[4pt]
+  f_2(0,0,0)&=-0.668212 .
+\end{align*}
+El promedio de los valores en los extremos es
+\[
+  \frac{f_2(-1,0,0)+f_2(1,0,0)}{2}=\frac{-0.702379-0.656679}{2}=-0.679529 .
+\]
+Si $f_2$ fuera convexa, por la definición~\eqref{eq:def_convexa} tendría que cumplirse
+\[
+  f_2(0,0,0)\le\frac{f_2(-1,0,0)+f_2(1,0,0)}{2},
+  \qquad\text{es decir,}\qquad -0.668212\le -0.679529,
+\]
+lo cual es falso. Por lo tanto, $f_2$ no es convexa.
+
+Lo mismo ocurre con una boquilla. En general, al sumar $f_n(-1,0,0)$ y
+$f_n(1,0,0)$ los términos con $\beta_1^{(n)}$ se cancelan, y
+\[
+  f_n(0,0,0)-\frac{f_n(-1,0,0)+f_n(1,0,0)}{2}
+  =-\beta_0^{(n)}-\big(-\beta_0^{(n)}-\beta_{11}\big)=\beta_{11}=0.011317>0
+\]
+para $n=1$ y $n=2$: el valor en el punto medio siempre supera el promedio.
+
+\paragraph{La Hessiana de $f_n$.}
+La Hessiana reúne en una sola matriz la curvatura de $f_n$ en todas las
+direcciones, y se usará en las
+condiciones de segundo orden (Sección~\ref{subsec:segundo_orden}). Sus
+elementos son las segundas derivadas de $f_n$, que se obtienen derivando una
+vez más las tres componentes del gradiente~\eqref{eq:grad_f}:
+\begin{align*}
+  \frac{\partial f_n}{\partial z_1}&=-\beta_1^{(n)}-2\beta_{11}\,z_1-\beta_{12}\,z_2-\beta_{13}\,z_3,\\
+  \frac{\partial f_n}{\partial z_2}&=-\beta_2^{(n)}-\beta_{12}\,z_1-2\beta_{22}\,z_2-\beta_{23}\,z_3,\\
+  \frac{\partial f_n}{\partial z_3}&=-\beta_3^{(n)}-\beta_{13}\,z_1-\beta_{23}\,z_2-2\beta_{33}\,z_3 .
+\end{align*}
+Al derivar una de estas expresiones respecto a una variable, los términos que
+no contienen esa variable son constantes y su derivada es cero, y de un
+término como $-\beta_{12}\,z_2$ solo queda el coeficiente $-\beta_{12}$. Así, de la
+primera componente,
+\[
+  \frac{\partial^2 f_n}{\partial z_1^2}=-2\beta_{11},\qquad
+  \frac{\partial^2 f_n}{\partial z_2\,\partial z_1}=-\beta_{12},\qquad
+  \frac{\partial^2 f_n}{\partial z_3\,\partial z_1}=-\beta_{13};
+\]
+de la segunda,
+\[
+  \frac{\partial^2 f_n}{\partial z_1\,\partial z_2}=-\beta_{12},\qquad
+  \frac{\partial^2 f_n}{\partial z_2^2}=-2\beta_{22},\qquad
+  \frac{\partial^2 f_n}{\partial z_3\,\partial z_2}=-\beta_{23};
+\]
+y de la tercera,
+\[
+  \frac{\partial^2 f_n}{\partial z_1\,\partial z_3}=-\beta_{13},\qquad
+  \frac{\partial^2 f_n}{\partial z_2\,\partial z_3}=-\beta_{23},\qquad
+  \frac{\partial^2 f_n}{\partial z_3^2}=-2\beta_{33}.
+\]
+Con los coeficientes de la Tabla~\ref{tab:coef_cod},
+$-2\beta_{11}=-2(0.011317)=-0.022634$, $-\beta_{12}=0.003719$,
+$-\beta_{13}=0.001906$, $-2\beta_{22}=-2(-0.002808)=0.005616$,
+$-\beta_{23}=0.001969$ y $-2\beta_{33}=-2(0.004367)=-0.008734$. Ordenando las
+nueve derivadas en una matriz,
+\begin{equation}\label{eq:G}
+  G=\nabla^2 f_n(z)=
+  \begin{pmatrix}
+    -2\beta_{11} & -\beta_{12} & -\beta_{13}\\
+    -\beta_{12} & -2\beta_{22} & -\beta_{23}\\
+    -\beta_{13} & -\beta_{23} & -2\beta_{33}
+  \end{pmatrix}
+  =
+  \begin{pmatrix}
+    -0.022634 & 0.003719 & 0.001906\\
+     0.003719 & 0.005616 & 0.001969\\
+     0.001906 & 0.001969 & -0.008734
+  \end{pmatrix}.
+\end{equation}
+Es la matriz $-H$ de~\eqref{eq:H_cod}. Es simétrica, no depende de $z$ (todas
+las segundas derivadas son constantes, porque $f_n$ es un polinomio de grado
+dos) y es la misma para $n=1$ y $n=2$, porque los coeficientes de segundo grado
+no dependen del número de boquillas.
+
+\paragraph{Consecuencias.}
+\begin{enumerate}
+  \item \textbf{El problema no es convexo.} El conjunto factible es convexo,
+  pero la función objetivo no lo es.
+  \item \textbf{Las condiciones KKT no bastan.} No se puede asegurar que toda
+  solución local sea global, ni que todo punto KKT sea una solución. Puede
+  haber varias soluciones locales y puntos KKT que no son soluciones. La
+  Sección~\ref{subsec:segundo_orden} estudia
+  cuándo un punto KKT es una solución local.
+  \item \textbf{Las cotas son indispensables.} Si se mueve solo el ángulo,
+  con $z_2=z_3=0$, la eficiencia con dos boquillas es
+  \[
+    \eta_2(z_1,0,0)=0.668212-0.022850\,z_1+0.011317\,z_1^2 ,
+  \]
+  una parábola que abre hacia arriba, porque el coeficiente de $z_1^2$ es
+  positivo. Una parábola así crece sin límite cuando $z_1$ crece. Por
+  ejemplo, si se permitiera $z_1=10$, que corresponde a
+  $\alpha=92.5^\circ+2.5^\circ\cdot 10=117.5^\circ$, el modelo predeciría
+  \[
+    \eta_2(10,0,0)=0.668212-0.228500+1.131700=1.5714 ,
+  \]
+  es decir, una eficiencia de $157$\,\%, que es imposible. Esto pasa porque el
+  modelo solo es válido en el rango ensayado. Sin las cotas, el problema de
+  maximizar $\eta_2$ no tendría solución, porque siempre habría un ángulo con
+  mayor eficiencia predicha. Con las cotas, el conjunto factible es cerrado y
+  acotado, y la solución existe (Sección~\ref{subsec:modelo_final}).
+\end{enumerate}
+
+% =====================================================================
+\subsection{Condiciones suficientes de segundo orden}\label{subsec:segundo_orden}
+
+Las condiciones KKT solo usan primeras derivadas, así que no distinguen entre
+un mínimo, un máximo y un punto de silla. Como el problema no es convexo
+(Sección~\ref{subsec:convexidad}), cumplirlas no basta para asegurar que un
+punto sea una solución local. Para eso se usa un teorema que agrega una
+condición sobre las segundas derivadas de la función lagrangiana.
+
+\medskip
+\noindent\textbf{Teorema (condiciones suficientes de segundo orden).}
+Supóngase que para un punto $z^*$ existe un vector de multiplicadores
+$\lambda^*$ tal que se cumplen las condiciones KKT~\eqref{eq:kkt_general}.
+Supóngase también que
+\[
+  w^\top\nabla^2_{zz}\mathcal{L}(z^*,\lambda^*)\,w>0
+\]
+para todo vector $w\ne 0$ que cumpla
+\begin{equation}\label{eq:cond_w}
+\begin{aligned}
+  \nabla c_i(z^*)^\top w&=0 &&\text{para todo } i\in\mathcal{E},\\
+  \nabla c_i(z^*)^\top w&=0 &&\text{para todo } i\in\mathcal{A}(z^*)\cap\mathcal{I}\text{ con }\lambda_i^*>0,\\
+  \nabla c_i(z^*)^\top w&\ge 0 &&\text{para todo } i\in\mathcal{A}(z^*)\cap\mathcal{I}\text{ con }\lambda_i^*=0.
+\end{aligned}
+\end{equation}
+Entonces $z^*$ es una solución local estricta.
+
+\medskip
+\noindent Para aplicar el teorema al problema hay que entender qué es $w$,
+calcular la Hessiana de la función lagrangiana, traducir las
+condiciones~\eqref{eq:cond_w} y calcular la cantidad $w^\top\nabla^2_{zz}\mathcal{L}\,w$.
+
+\paragraph{Qué representa $w$.}
+El vector $w=(w_1,w_2,w_3)^\top$ es una \emph{dirección de movimiento} desde el
+punto $z^*$: los puntos cercanos que se obtienen al moverse en esa dirección son
+\[
+  z^*+t\,w=(z_1^*+t\,w_1,\;z_2^*+t\,w_2,\;z_3^*+t\,w_3),\qquad t>0\text{ pequeño}.
+\]
+Cada componente dice cuánto y en qué sentido cambia una variable: $w_1$ el
+ángulo, $w_2$ el diámetro y $w_3$ la distancia. Por ejemplo, $w=(0,1,0)^\top$
+aumenta solo el diámetro; $w=(-1,0,0)^\top$ disminuye solo el ángulo; y
+$w=(1,0,1)^\top$ aumenta a la vez el ángulo y la distancia. El teorema no
+revisa todas las direcciones posibles, sino solo las que cumplen las
+condiciones~\eqref{eq:cond_w}.
+
+\paragraph{De dónde salen las seis restricciones.}
+Las condiciones~\eqref{eq:cond_w} se refieren a las restricciones $c_i$ del
+problema. Como se vio en la Sección~\ref{subsec:forma_kkt}, cada una de las tres
+variables tiene dos cotas, una inferior y una superior, y cada cota es una
+restricción. Por eso hay $3\times 2=6$ restricciones (Tabla~\ref{tab:restr_c}):
+\[
+\begin{aligned}
+  &z_1\ge -1:\ c_1(z)=z_1+1\ge 0, && z_1\le 1:\ c_2(z)=1-z_1\ge 0,\\
+  &z_2\ge -1:\ c_3(z)=z_2+1\ge 0, && z_2\le 1:\ c_4(z)=1-z_2\ge 0,\\
+  &z_3\ge -1:\ c_5(z)=z_3+1\ge 0, && z_3\le 1:\ c_6(z)=1-z_3\ge 0.
+\end{aligned}
+\]
+Cada una tiene su multiplicador: $\lambda_1,\dots,\lambda_6$.
+
+\paragraph{Hessiana de la función lagrangiana.}
+La función lagrangiana~\eqref{eq:lagrangiano} es
+\[
+  \mathcal{L}(z,\lambda)=f_n(z)-\lambda_1(z_1+1)-\lambda_2(1-z_1)-\lambda_3(z_2+1)-\lambda_4(1-z_2)-\lambda_5(z_3+1)-\lambda_6(1-z_3),
+\]
+y su gradiente respecto a $z$ es~\eqref{eq:grad_L}:
+\[
+  \frac{\partial\mathcal{L}}{\partial z_1}=\frac{\partial f_n}{\partial z_1}-\lambda_1+\lambda_2,\qquad
+  \frac{\partial\mathcal{L}}{\partial z_2}=\frac{\partial f_n}{\partial z_2}-\lambda_3+\lambda_4,\qquad
+  \frac{\partial\mathcal{L}}{\partial z_3}=\frac{\partial f_n}{\partial z_3}-\lambda_5+\lambda_6 .
+\]
+La Hessiana de $\mathcal{L}$ respecto a $z$ es la matriz de las segundas
+derivadas: se deriva cada una de estas tres expresiones otra vez respecto a
+$z_1$, $z_2$ y $z_3$. Los multiplicadores $\lambda_i$ son números fijos que no
+dependen de $z$, así que al derivar los términos $-\lambda_1+\lambda_2$,
+$-\lambda_3+\lambda_4$ y $-\lambda_5+\lambda_6$ se obtiene cero. Por ejemplo,
+\[
+  \frac{\partial^2\mathcal{L}}{\partial z_1^2}
+  =\frac{\partial}{\partial z_1}\Big(\frac{\partial f_n}{\partial z_1}-\lambda_1+\lambda_2\Big)
+  =\frac{\partial^2 f_n}{\partial z_1^2}-0+0=\frac{\partial^2 f_n}{\partial z_1^2},
+  \qquad
+  \frac{\partial^2\mathcal{L}}{\partial z_2\,\partial z_1}
+  =\frac{\partial}{\partial z_2}\Big(\frac{\partial f_n}{\partial z_1}-\lambda_1+\lambda_2\Big)
+  =\frac{\partial^2 f_n}{\partial z_2\,\partial z_1}.
+\]
+Lo mismo pasa con las nueve segundas derivadas: cada una es igual a la
+segunda derivada correspondiente de $f_n$. Otra forma de verlo es que las
+restricciones $c_i$ son lineales (por ejemplo, $c_1(z)=z_1+1$), y la segunda
+derivada de una función lineal es cero. Por lo tanto, con la matriz $G$
+de~\eqref{eq:G},
+\begin{equation}\label{eq:hess_L}
+  \nabla^2_{zz}\mathcal{L}(z,\lambda)=\nabla^2 f_n(z)=G=
+  \begin{pmatrix}
+    -0.022634 & 0.003719 & 0.001906\\
+     0.003719 & 0.005616 & 0.001969\\
+     0.001906 & 0.001969 & -0.008734
+  \end{pmatrix}.
+\end{equation}
+No depende del punto ni de los multiplicadores.
+
+\paragraph{Qué piden las condiciones sobre $w$.}
+El producto $\nabla c_i(z^*)^\top w$ mide cómo cambia la restricción $c_i$ al
+moverse en la dirección $w$. Como las $c_i$ son lineales, el cambio es exacto:
+\[
+  c_i(z^*+t\,w)=c_i(z^*)+t\,\nabla c_i(z^*)^\top w .
+\]
+Con los gradientes de la Tabla~\ref{tab:activas}, cada producto toma una sola
+componente de $w$; por ejemplo, $\nabla c_1^\top w=(1,0,0)\,(w_1,w_2,w_3)^\top=1\cdot w_1+0\cdot w_2+0\cdot w_3=w_1$. Así,
+\[
+  \nabla c_1^\top w=w_1,\quad \nabla c_2^\top w=-w_1,\quad
+  \nabla c_3^\top w=w_2,\quad \nabla c_4^\top w=-w_2,\quad
+  \nabla c_5^\top w=w_3,\quad \nabla c_6^\top w=-w_3 .
+\]
+En el problema no hay restricciones de igualdad ($\mathcal{E}=\emptyset$), así
+que la primera condición de~\eqref{eq:cond_w} no aplica. Las otras dos solo
+hablan de las restricciones \emph{activas}, las que valen cero en $z^*$. Para el
+ángulo, $z_1$, cuyas cotas son $c_1$ y $c_2$, hay tres casos:
+\begin{itemize}
+  \item \textbf{$z_1^*$ en el interior, $-1<z_1^*<1$.} Entonces
+  $c_1(z^*)=z_1^*+1>0$ y $c_2(z^*)=1-z_1^*>0$: ninguna de las dos está activa.
+  Las condiciones~\eqref{eq:cond_w} no dicen nada sobre $w_1$, que puede ser
+  cualquier número.
+  \item \textbf{$z_1^*=-1$ (cota inferior).} Entonces $c_1(z^*)=0$ está activa y
+  $c_2(z^*)=2$ no lo está. La condición que aplica es la de $c_1$, con
+  $\nabla c_1^\top w=w_1$: si $\lambda_1^*>0$, se pide $w_1=0$; si $\lambda_1^*=0$,
+  se pide $w_1\ge 0$.
+  \item \textbf{$z_1^*=1$ (cota superior).} Entonces $c_2(z^*)=0$ está activa y
+  $c_1(z^*)=2$ no. La condición es la de $c_2$, con $\nabla c_2^\top w=-w_1$: si
+  $\lambda_2^*>0$, se pide $-w_1=0$, es decir, $w_1=0$; si $\lambda_2^*=0$, se
+  pide $-w_1\ge 0$, es decir, $w_1\le 0$.
+\end{itemize}
+Con el diámetro ($z_2$, cotas $c_3$ y $c_4$) y con la distancia ($z_3$, cotas
+$c_5$ y $c_6$) ocurre exactamente lo mismo. La Tabla~\ref{tab:cono} resume los
+casos para una variable cualquiera $z_j$.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Dónde está $z_j^*$ & Multiplicador de su cota activa & Condición sobre $w_j$\\
+\midrule
+En el interior, $-1<z_j^*<1$ & (ninguna cota activa) & $w_j$ puede ser cualquier número\\
+En una cota, $z_j^*=-1$ o $z_j^*=1$ & mayor que cero & $w_j=0$\\
+En la cota inferior, $z_j^*=-1$ & igual a cero & $w_j\ge 0$\\
+En la cota superior, $z_j^*=1$ & igual a cero & $w_j\le 0$\\
+\bottomrule
+\end{tabular}
+\caption{Condiciones~\eqref{eq:cond_w} sobre cada componente de $w$, según
+dónde esté $z_j^*$.}
+\label{tab:cono}
+\end{table}
+
+Las condiciones $w_j\ge 0$ (en $z_j^*=-1$) y $w_j\le 0$ (en $z_j^*=1$) dicen que
+la dirección no saca a la variable del intervalo $[-1,1]$: desde la cota
+inferior solo se puede subir y desde la cota superior solo se puede bajar. La
+condición $w_j=0$, cuando el multiplicador es positivo, deja fija esa variable.
+
+\paragraph{Por qué la cantidad $w^\top G\,w$ debe ser positiva.}
+Se toma una dirección $w$ que cumple las condiciones~\eqref{eq:cond_w}. Como
+$f_n$ es un polinomio de grado dos, su desarrollo de Taylor de segundo orden es
+exacto:
+\[
+  f_n(z^*+t\,w)=f_n(z^*)+t\,\nabla f_n(z^*)^\top w+\frac{t^2}{2}\,w^\top G\,w .
+\]
+El término del medio vale cero. En efecto, por la condición de estacionariedad
+$\nabla_z\mathcal{L}(z^*,\lambda^*)=0$, el gradiente de $f_n$ es
+$\nabla f_n(z^*)=\sum_{i=1}^6\lambda_i^*\nabla c_i(z^*)$, y entonces
+\[
+  \nabla f_n(z^*)^\top w=\sum_{i=1}^{6}\lambda_i^*\,\nabla c_i(z^*)^\top w .
+\]
+Cada sumando es cero: si $c_i$ no está activa, $\lambda_i^*=0$ por la
+complementariedad~\eqref{eq:kkt_comp}; si está activa con $\lambda_i^*>0$,
+$\nabla c_i(z^*)^\top w=0$ por~\eqref{eq:cond_w}; y si está activa con
+$\lambda_i^*=0$, el sumando es cero porque $\lambda_i^*=0$. Por lo tanto,
+\[
+  f_n(z^*+t\,w)=f_n(z^*)+\frac{t^2}{2}\,w^\top G\,w .
+\]
+En las direcciones que revisa el teorema, las primeras derivadas no indican si
+$f_n$ sube o baja, y todo depende del signo de $w^\top G\,w$. Si es positivo,
+$f_n(z^*+t\,w)>f_n(z^*)$: al moverse desde $z^*$ la función objetivo aumenta, que
+es lo que debe pasar en un mínimo. Si fuera negativo, la función disminuiría y
+$z^*$ no sería un mínimo. Por eso el teorema pide $w^\top G\,w>0$.
+
+\paragraph{Cálculo de $w^\top G\,w$.}
+Primero se multiplica $G$ por $w$, fila por columna:
+\[
+  G\,w=
+  \begin{pmatrix}
+    -0.022634\,w_1+0.003719\,w_2+0.001906\,w_3\\
+     0.003719\,w_1+0.005616\,w_2+0.001969\,w_3\\
+     0.001906\,w_1+0.001969\,w_2-0.008734\,w_3
+  \end{pmatrix}.
+\]
+Luego $w^\top(G\,w)$ multiplica la primera componente por $w_1$, la segunda por
+$w_2$, la tercera por $w_3$ y suma. Los términos cruzados aparecen dos veces
+(por ejemplo, $0.003719\,w_1w_2$ sale de la primera y de la segunda componente),
+porque $G$ es simétrica:
+\begin{equation}\label{eq:wGw}
+\begin{aligned}
+  w^\top G\,w ={}& -0.022634\,w_1^2+0.005616\,w_2^2-0.008734\,w_3^2\\
+               & +2(0.003719)\,w_1w_2+2(0.001906)\,w_1w_3+2(0.001969)\,w_2w_3 .
+\end{aligned}
+\end{equation}
+
+\paragraph{Ejemplo.}
+Sea un punto KKT con $z_1^*=-1$, $z_3^*=-1$ y $-1<z_2^*<1$, en el que los
+multiplicadores de las cotas activas son positivos: $\lambda_1^*>0$ y
+$\lambda_5^*>0$. Por la Tabla~\ref{tab:cono}, $w_1=0$ (cota de $z_1$ con
+multiplicador positivo), $w_3=0$ (lo mismo para $z_3$) y $w_2$ puede ser
+cualquier número ($z_2$ en el interior). Las direcciones que hay que revisar son
+$w=(0,w_2,0)^\top$ con $w_2\ne 0$, es decir, mover solo el diámetro. Al
+reemplazar $w_1=w_3=0$ en~\eqref{eq:wGw}, todos los términos que tienen $w_1$ o
+$w_3$ se anulan y queda
+\[
+  w^\top G\,w=0.005616\,w_2^2>0 .
+\]
+El teorema se cumple y ese punto es una solución local estricta.
+
+\paragraph{Puntos KKT que no son mínimos y varios óptimos locales.}
+Las condiciones KKT también pueden cumplirse en puntos que no son mínimos. Para
+verlo, supóngase que un punto KKT $z^*$ tiene el ángulo en el interior del
+intervalo, $-1<z_1^*<1$.
+
+En ese caso ninguna de las dos restricciones del ángulo está activa, es decir,
+ninguna vale cero en $z^*$ (Tabla~\ref{tab:activas}):
+\[
+  c_1(z^*)=z_1^*+1>0,\qquad c_2(z^*)=1-z_1^*>0 .
+\]
+Por la complementariedad~\eqref{eq:kkt_comp}, $\lambda_1^*c_1(z^*)=0$ y
+$\lambda_2^*c_2(z^*)=0$. Como $c_1(z^*)$ y $c_2(z^*)$ no son cero, los
+multiplicadores deben serlo: $\lambda_1^*=0$ y $\lambda_2^*=0$.
+
+La primera ecuación de estacionariedad~\eqref{eq:kkt_est} es la primera
+componente de $\nabla_z\mathcal{L}(z^*,\lambda^*)=0$ (ver~\eqref{eq:grad_L}):
+\[
+  \frac{\partial f_n}{\partial z_1}(z^*)-\lambda_1^*+\lambda_2^*=0 .
+\]
+Al reemplazar $\lambda_1^*=\lambda_2^*=0$, queda
+$\dfrac{\partial f_n}{\partial z_1}(z^*)=0$.
+
+Ahora se mueve solo el ángulo, dejando fijos $z_2=z_2^*$ y $z_3=z_3^*$. Para un
+número $t$, sea
+\[
+  g(t)=f_n(z_1^*+t,\;z_2^*,\;z_3^*),
+\]
+que es la función objetivo cuando el ángulo pasa de $z_1^*$ a $z_1^*+t$. Como
+$f_n$ es un polinomio de grado dos, $g$ también lo es, y su desarrollo de Taylor
+alrededor de $t=0$ termina en el término de grado dos (las derivadas de orden
+tres o más son cero):
+\[
+  g(t)=g(0)+g'(0)\,t+\frac{g''(0)}{2}\,t^2 .
+\]
+Cada término se calcula así:
+\begin{itemize}
+  \item $g(0)=f_n(z_1^*,z_2^*,z_3^*)=f_n(z^*)$.
+  \item Al derivar $g$ respecto a $t$ solo cambia la primera componente, así
+  que $g'(t)=\dfrac{\partial f_n}{\partial z_1}(z_1^*+t,z_2^*,z_3^*)$ y, en $t=0$,
+  $g'(0)=\dfrac{\partial f_n}{\partial z_1}(z^*)=0$, por lo que se acaba de ver.
+  \item Del mismo modo, $g''(0)=\dfrac{\partial^2 f_n}{\partial z_1^2}$, que es
+  el primer elemento de la matriz $G$ de~\eqref{eq:G}: $-0.022634$.
+\end{itemize}
+Al reemplazar,
+\[
+  f_n(z_1^*+t,\;z_2^*,\;z_3^*)=f_n(z^*)+0\cdot t+\frac{-0.022634}{2}\,t^2
+  =f_n(z^*)-0.011317\,t^2 .
+\]
+Como $t^2>0$ para todo $t\ne 0$, el valor de $f_n$ es menor que $f_n(z^*)$ al
+mover el ángulo en cualquier sentido. Entonces $z^*$ cumple las condiciones
+KKT, pero no es un mínimo de $f_n$.
+
+Con la distancia ocurre lo mismo; el razonamiento es idéntico, cambiando el
+ángulo por la distancia. Supóngase ahora que un punto KKT $z^*$ tiene la
+distancia en el interior, $-1<z_3^*<1$. Las restricciones de la distancia son
+$c_5(z)=z_3+1$ y $c_6(z)=1-z_3$, y en $z^*$ ninguna vale cero:
+\[
+  c_5(z^*)=z_3^*+1>0,\qquad c_6(z^*)=1-z_3^*>0 .
+\]
+Por la complementariedad~\eqref{eq:kkt_comp}, $\lambda_5^*c_5(z^*)=0$ y
+$\lambda_6^*c_6(z^*)=0$, y como $c_5(z^*)$ y $c_6(z^*)$ no son cero,
+$\lambda_5^*=0$ y $\lambda_6^*=0$. La tercera ecuación de
+estacionariedad~\eqref{eq:kkt_est}, que corresponde a la distancia, es
+\[
+  \frac{\partial f_n}{\partial z_3}(z^*)-\lambda_5^*+\lambda_6^*=0 ,
+\]
+y al reemplazar $\lambda_5^*=\lambda_6^*=0$ queda
+$\dfrac{\partial f_n}{\partial z_3}(z^*)=0$.
+
+Ahora se mueve solo la distancia, dejando fijos $z_1=z_1^*$ y $z_2=z_2^*$:
+\[
+  h(t)=f_n(z_1^*,\;z_2^*,\;z_3^*+t),\qquad
+  h(t)=h(0)+h'(0)\,t+\frac{h''(0)}{2}\,t^2 .
+\]
+Los términos son $h(0)=f_n(z^*)$;
+$h'(0)=\dfrac{\partial f_n}{\partial z_3}(z^*)=0$, por lo anterior; y
+$h''(0)=\dfrac{\partial^2 f_n}{\partial z_3^2}$, que es el último elemento de
+la diagonal de $G$ en~\eqref{eq:G}: $-0.008734$. Al reemplazar,
+\[
+  f_n(z_1^*,\;z_2^*,\;z_3^*+t)=f_n(z^*)+0\cdot t+\frac{-0.008734}{2}\,t^2
+  =f_n(z^*)-0.004367\,t^2 ,
+\]
+que es menor que $f_n(z^*)$ para todo $t\ne 0$. Este punto tampoco es un mínimo.
+
+Con el diámetro no pasa esto: su segunda derivada,
+$\partial^2 f_n/\partial z_2^2=0.005616$, es positiva, así que al mover solo
+el diámetro el término $\tfrac{0.005616}{2}t^2$ hace crecer a $f_n$.
+
+Por otra parte, como $f_n$ no es convexa, puede haber varias soluciones
+locales: por ejemplo, el ángulo puede quedar en la cota inferior o en la
+superior, y la distancia también. Por eso no basta con encontrar un punto KKT:
+hay que encontrar todas las soluciones locales y compararlas. Como
+$f_n=-\eta_n$~\eqref{eq:fn}, minimizar $f_n$ es lo mismo que maximizar la
+eficiencia, y la solución global es la solución local con menor valor de
+$f_n$, que es la de mayor eficiencia.
+
+% =====================================================================
+\subsection{Resumen del análisis}\label{subsec:resumen_kkt}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}
+                  >{\raggedright\arraybackslash}p{11.6cm}@{}}
+\toprule
+Aspecto & Resultado para el problema\\
+\midrule
+Cualificación de restricciones &
+La LICQ se cumple en todo punto factible (Proposición~2). Las condiciones
+KKT son necesarias en toda solución local.\\[4pt]
+Convexidad del conjunto factible &
+$\Omega=[-1,1]^3$ es convexo y compacto.\\[4pt]
+Convexidad de la función objetivo &
+$f_n$ no es convexa (contraejemplo de la
+Sección~\ref{subsec:convexidad}).\\[4pt]
+Suficiencia de las condiciones KKT &
+No son suficientes por sí solas, porque $f_n$ no es convexa. Para decidir si
+un punto KKT es una solución local se usan las condiciones suficientes de
+segundo orden (Sección~\ref{subsec:segundo_orden}).\\[4pt]
+Múltiples óptimos locales &
+Posibles, porque $f_n$ no es convexa: el ángulo y la distancia pueden quedar
+en distintas cotas.\\[4pt]
+Puntos KKT que no son mínimos locales &
+Posibles: todo punto KKT con $z_1$ o $z_3$ en el interior no es un mínimo,
+porque al mover solo esa variable $f_n$ disminuye.\\[4pt]
+Óptimo global &
+Existe (Weierstrass) y es un punto KKT. Se identifica comparando el valor de
+la función en las soluciones locales.\\
+\bottomrule
+\end{tabular}
+\caption{Resumen del análisis de las condiciones de optimalidad.}
+\label{tab:resumen_kkt}
+\end{table}

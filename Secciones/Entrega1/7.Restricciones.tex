@@ -1,0 +1,49 @@
+% =====================================================================
+%  Sección 7: Restricciones
+% =====================================================================
+
+Una solución $x=(\alpha,\,d_j,\,N_{sod})^\top$ es válida si cada una de sus componentes está dentro del rango ensayado por Lakdawala et al.\ (2025). Estas son las únicas restricciones del problema, y son las mismas para una y dos boquillas.
+
+\subsection{Restricciones de cota}
+
+Escritas en la forma $g_i(x)\le 0$, las restricciones son las de la Tabla~\ref{tab:restricciones}.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{@{} c c >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Restricción} & \textbf{Forma equivalente} & \textbf{Significado} \\
+\midrule
+$g_1(x) = 90-\alpha \le 0$ & $\alpha \ge 90$ & El ángulo no puede ser menor que el de incidencia normal, que es el mínimo ensayado. \\
+$g_2(x) = \alpha-95 \le 0$ & $\alpha \le 95$ & El ángulo no puede superar la desviación máxima ensayada ($5^\circ$ respecto a la incidencia normal). \\
+$g_3(x) = 10-d_j \le 0$ & $d_j \ge 10$ & El diámetro de la boquilla no puede ser menor que el más pequeño ensayado. \\
+$g_4(x) = d_j-14 \le 0$ & $d_j \le 14$ & El diámetro de la boquilla no puede ser mayor que el más grande ensayado. \\
+$g_5(x) = 40-N_{sod} \le 0$ & $N_{sod} \ge 40$ & La boquilla no puede ubicarse más cerca del álabe que la distancia mínima ensayada. \\
+$g_6(x) = N_{sod}-60 \le 0$ & $N_{sod} \le 60$ & La boquilla no puede ubicarse más lejos del álabe que la distancia máxima ensayada. \\
+\bottomrule
+\end{tabularx}
+\caption{Restricciones del problema.}
+\label{tab:restricciones}
+\end{table}
+
+En conjunto, estas seis restricciones equivalen a las cotas $l_i \le x_i \le u_i$ de la Sección~4:
+\begin{equation*}
+90 \le \alpha \le 95, \qquad 10 \le d_j \le 14, \qquad 40 \le N_{sod} \le 60.
+\end{equation*}
+
+\paragraph{Origen de las restricciones.} Las cotas no representan límites físicos de la turbina: en principio, se podría inclinar más la boquilla o usar un diámetro mayor. Su origen es la validez del modelo. La función objetivo es un modelo empírico ajustado con datos tomados solo dentro de estos rangos; fuera de ellos no hay evidencia experimental de cómo se comporta la eficiencia, y extrapolar un polinomio cuadrático puede dar valores sin sentido físico. Las restricciones garantizan que el problema solo busque soluciones donde el modelo está respaldado por los datos.
+
+\subsection{Restricciones de igualdad}
+
+El problema no tiene restricciones de igualdad $h_k(x)=0$: ninguna condición física ni experimental obliga a que una variable, o una combinación de ellas, tome un valor exacto. Las condiciones que sí se mantuvieron fijas en los ensayos, como la cabeza $H=10$~m o el diámetro primitivo del rodete, no son restricciones sobre las variables de decisión sino parámetros del modelo (Sección~5).
+
+\subsection{Linealidad de las restricciones}
+
+Las seis restricciones son funciones lineales de $x$: cada una involucra una sola variable, sin potencias ni productos. Por lo tanto, \emph{el problema no tiene restricciones no lineales}, y toda su no linealidad proviene de la función objetivo.
+
+
+\subsection{Número de boquillas}
+
+La condición $n\in\{1,2\}$ no se incluye como restricción del problema, porque $n$ no es una variable de decisión del vector $x$: se resuelve un problema independiente para cada valor de $n$, como se explicó en la Sección~1.

@@ -1,0 +1,167 @@
+Para cada número de boquillas $n\in\{1,2\}$, el problema~\eqref{eq:problema} consiste en maximizar la eficiencia $\eta_h(\alpha,d_j,N_{sod})$, dada por~\eqref{eq:eta1} o~\eqref{eq:eta2}, sujeta a cotas en las tres variables. En esta sección se escribe $x=(\alpha,\,d_j,\,N_{sod})^\top\in\mathbb{R}^3$. La Tabla~\ref{tab:clasificacion} resume la clasificación, que se justifica a continuación.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{4.4cm} X @{}}
+\toprule
+\textbf{Criterio} & \textbf{Clasificación} & \textbf{Justificación} \\
+\midrule
+Sentido de la optimización & Maximización & Se busca la mayor eficiencia hidráulica. \\
+Restricciones & Con restricciones & Seis cotas simples sobre las variables. \\
+Tipo de variables & Continuo & Las tres variables toman valores reales en intervalos; $n$ se trata por enumeración. \\
+Linealidad & Programación no lineal (programación cuadrática) & Objetivo cuadrático; restricciones lineales. \\
+Restricciones no lineales & Ninguna & Todas las restricciones son cotas lineales. \\
+Convexidad & No convexo & La Hessiana del objetivo es indefinida. \\
+\bottomrule
+\end{tabularx}
+\caption{Clasificación del problema de optimización.}
+\label{tab:clasificacion}
+\end{table}
+
+\subsection{Maximización}
+
+El objetivo es obtener la mayor eficiencia posible, de modo que el problema es de maximización. Como los métodos del curso se formulan para minimizar, el problema se puede escribir de forma equivalente como
+\begin{equation*}
+\min_{x}\; -\eta_h(x),
+\end{equation*}
+pues el punto que maximiza $\eta_h$ es el mismo que minimiza $-\eta_h$, y el valor óptimo solo cambia de signo.
+
+\subsection{Problema con restricciones}
+
+Las variables solo pueden tomar valores dentro de los rangos ensayados por los autores. Esto da seis restricciones de cota, que en la forma $g_i(x)\le 0$ se escriben como
+\begin{equation*}
+\begin{aligned}
+g_1(x) &= 90-\alpha \le 0, & g_2(x) &= \alpha-95 \le 0,\\
+g_3(x) &= 10-d_j \le 0, & g_4(x) &= d_j-14 \le 0,\\
+g_5(x) &= 40-N_{sod} \le 0, & g_6(x) &= N_{sod}-60 \le 0.
+\end{aligned}
+\end{equation*}
+Todas son funciones lineales de $x$, de modo que el problema tiene \emph{cero restricciones no lineales}: la no linealidad del problema está únicamente en la función objetivo. 
+
+El problema no tiene restricciones de igualdad $h_k(x)=0$, pues ninguna condición física ni experimental obliga a que una combinación de las variables tome un valor exacto. Tampoco tiene restricciones de desigualdad distintas de las cotas.
+
+\subsection{Problema continuo}
+
+Las variables $\alpha$, $d_j$ y $N_{sod}$ pueden tomar cualquier valor real dentro de sus intervalos; por ejemplo, el diámetro puede ser $d_j=11.37$~mm y no solo 10, 12 o 14~mm. Por eso el problema es continuo. En cambio, el número de boquillas $n$ solo puede tomar los valores 1 y 2, de modo que es una variable discreta. Para no mezclar variables continuas y discretas, lo que daría un problema de programación entera mixta, $n$ no se incluye como variable de decisión: se resuelve un problema continuo para cada valor de $n$ y se comparan los resultados.
+
+\subsection{Programación no lineal: un problema cuadrático}
+
+La función objetivo contiene términos cuadráticos ($\alpha^2$, $d_j^2$, $N_{sod}^2$) y productos entre variables ($\alpha\,d_j$, $\alpha\,N_{sod}$, $d_j\,N_{sod}$). Por lo tanto, no es una función lineal y el problema es de programación no lineal. Más precisamente, como la función objetivo es un polinomio de grado dos y todas las restricciones son lineales, el problema es de \emph{programación cuadrática}.
+
+\subsection{Convexidad}
+
+Un problema de minimización $\min_{x\in\Omega} f(x)$ es convexo si el conjunto factible $\Omega$ es convexo y la función objetivo $f$ es convexa en $\Omega$.
+ 
+Para decidir si una función es convexa se usa su \emph{matriz Hessiana} $\nabla^2 f(x)$, cuya entrada $(i,j)$ es la segunda derivada parcial de $f$ respecto a las variables $i$ y $j$, y el siguiente concepto. Una matriz simétrica $B\in\mathbb{R}^{n\times n}$ es:
+\begin{itemize}
+\item \emph{semidefinida positiva} si $p^\top B\,p \ge 0$ para todo vector $p\in\mathbb{R}^n$;
+\item \emph{semidefinida negativa} si $p^\top B\,p \le 0$ para todo vector $p\in\mathbb{R}^n$;
+\item \emph{indefinida} si no es ninguna de las dos, es decir, si existen vectores $p$ y $q$ con $p^\top B\,p>0$ y $q^\top B\,q<0$.
+\end{itemize}
+ 
+\medskip
+\noindent\textbf{Teorema (convexidad y Hessiana).} Si $f$ es dos veces continuamente diferenciable en un conjunto convexo $D$, entonces $f$ es convexa en $D$ si y solo si $\nabla^2 f(x)$ es semidefinida positiva para todo $x\in D$.
+\medskip
+ 
+Nuestro problema es de maximización, y es equivalente a minimizar $f=-\eta_h$. Como $\nabla^2(-\eta_h) = -\nabla^2\eta_h$, el problema es convexo si y solo si el conjunto factible es convexo y $\nabla^2\eta_h(x)$ es semidefinida negativa para todo $x$ factible.
+ 
+\subsubsection*{Primeras derivadas parciales}
+ 
+Se escribe $x=(\alpha,\,d_j,\,N_{sod})^\top$. Derivando~\eqref{eq:eta1} término a término (los términos que no contienen la variable respecto a la cual se deriva tienen derivada cero), las primeras derivadas parciales para \textbf{una boquilla} son:
+\begin{align*}
+\frac{\partial \eta_h}{\partial \alpha} &= -0.020450 - 0.003719\,d_j - 0.001906\,N_{sod} + 2(0.011317)\,\alpha \\
+&= -0.020450 + 0.022634\,\alpha - 0.003719\,d_j - 0.001906\,N_{sod},\\[6pt]
+\frac{\partial \eta_h}{\partial d_j} &= -0.006575 - 0.003719\,\alpha - 0.001969\,N_{sod} - 2(0.002808)\,d_j \\
+&= -0.006575 - 0.003719\,\alpha - 0.005616\,d_j - 0.001969\,N_{sod},\\[6pt]
+\frac{\partial \eta_h}{\partial N_{sod}} &= -0.013190 - 0.001906\,\alpha - 0.001969\,d_j + 2(0.004367)\,N_{sod} \\
+&= -0.013190 - 0.001906\,\alpha - 0.001969\,d_j + 0.008734\,N_{sod}.
+\end{align*}
+ 
+Para \textbf{dos boquillas}, derivando~\eqref{eq:eta2} de la misma forma:
+\begin{align*}
+\frac{\partial \eta_h}{\partial \alpha} &= -0.022850 + 0.022634\,\alpha - 0.003719\,d_j - 0.001906\,N_{sod},\\[4pt]
+\frac{\partial \eta_h}{\partial d_j} &= -0.009425 - 0.003719\,\alpha - 0.005616\,d_j - 0.001969\,N_{sod},\\[4pt]
+\frac{\partial \eta_h}{\partial N_{sod}} &= -0.012910 - 0.001906\,\alpha - 0.001969\,d_j + 0.008734\,N_{sod}.
+\end{align*}
+Las derivadas de los dos modelos solo difieren en el término constante, que proviene del coeficiente lineal de cada variable.
+ 
+\subsubsection*{Segundas derivadas parciales}
+ 
+Derivando de nuevo cada primera derivada respecto a cada variable se obtienen las segundas derivadas. Para \textbf{una boquilla}:
+\begin{align*}
+\frac{\partial^2 \eta_h}{\partial \alpha^2} &= \frac{\partial}{\partial \alpha}\left(-0.020450 + 0.022634\,\alpha - 0.003719\,d_j - 0.001906\,N_{sod}\right) = 0.022634,\\[4pt]
+\frac{\partial^2 \eta_h}{\partial d_j\,\partial \alpha} &= \frac{\partial}{\partial d_j}\left(-0.020450 + 0.022634\,\alpha - 0.003719\,d_j - 0.001906\,N_{sod}\right) = -0.003719,\\[4pt]
+\frac{\partial^2 \eta_h}{\partial N_{sod}\,\partial \alpha} &= \frac{\partial}{\partial N_{sod}}\left(-0.020450 + 0.022634\,\alpha - 0.003719\,d_j - 0.001906\,N_{sod}\right) = -0.001906,\\[4pt]
+\frac{\partial^2 \eta_h}{\partial d_j^2} &= \frac{\partial}{\partial d_j}\left(-0.006575 - 0.003719\,\alpha - 0.005616\,d_j - 0.001969\,N_{sod}\right) = -0.005616,\\[4pt]
+\frac{\partial^2 \eta_h}{\partial N_{sod}\,\partial d_j} &= \frac{\partial}{\partial N_{sod}}\left(-0.006575 - 0.003719\,\alpha - 0.005616\,d_j - 0.001969\,N_{sod}\right) = -0.001969,\\[4pt]
+\frac{\partial^2 \eta_h}{\partial N_{sod}^2} &= \frac{\partial}{\partial N_{sod}}\left(-0.013190 - 0.001906\,\alpha - 0.001969\,d_j + 0.008734\,N_{sod}\right) = 0.008734.
+\end{align*}
+Las derivadas cruzadas no dependen del orden en que se deriva. Por ejemplo,
+\begin{equation*}
+\frac{\partial^2 \eta_h}{\partial \alpha\,\partial d_j} = \frac{\partial}{\partial \alpha}\left(-0.006575 - 0.003719\,\alpha - 0.005616\,d_j - 0.001969\,N_{sod}\right) = -0.003719 = \frac{\partial^2 \eta_h}{\partial d_j\,\partial \alpha},
+\end{equation*}
+y lo mismo ocurre con las demás. Por eso la Hessiana es simétrica.
+ 
+Para \textbf{dos boquillas}, las primeras derivadas solo cambian en su término constante, y la derivada de una constante es cero. Por lo tanto, todas las segundas derivadas son \emph{exactamente las mismas} que para una boquilla.
+ 
+\subsubsection*{Matrices Hessianas}
+ 
+Ordenando las segundas derivadas en una matriz (fila y columna 1: $\alpha$; 2: $d_j$; 3: $N_{sod}$), la Hessiana para \textbf{una boquilla} es
+\begin{equation*}
+\nabla^2\eta_h^{(1)}(x) =
+\begin{pmatrix}
+\dfrac{\partial^2 \eta_h}{\partial \alpha^2} & \dfrac{\partial^2 \eta_h}{\partial \alpha\,\partial d_j} & \dfrac{\partial^2 \eta_h}{\partial \alpha\,\partial N_{sod}}\\[10pt]
+\dfrac{\partial^2 \eta_h}{\partial d_j\,\partial \alpha} & \dfrac{\partial^2 \eta_h}{\partial d_j^2} & \dfrac{\partial^2 \eta_h}{\partial d_j\,\partial N_{sod}}\\[10pt]
+\dfrac{\partial^2 \eta_h}{\partial N_{sod}\,\partial \alpha} & \dfrac{\partial^2 \eta_h}{\partial N_{sod}\,\partial d_j} & \dfrac{\partial^2 \eta_h}{\partial N_{sod}^2}
+\end{pmatrix}
+=
+\begin{pmatrix}
+\phantom{-}0.022634 & -0.003719 & -0.001906\\
+-0.003719 & -0.005616 & -0.001969\\
+-0.001906 & -0.001969 & \phantom{-}0.008734
+\end{pmatrix},
+\end{equation*}
+y la Hessiana para \textbf{dos boquillas} es
+\begin{equation*}
+\nabla^2\eta_h^{(2)}(x) =
+\begin{pmatrix}
+\phantom{-}0.022634 & -0.003719 & -0.001906\\
+-0.003719 & -0.005616 & -0.001969\\
+-0.001906 & -0.001969 & \phantom{-}0.008734
+\end{pmatrix}.
+\end{equation*}
+Se observan dos hechos. Primero, ninguna entrada depende de $\alpha$, $d_j$ ni $N_{sod}$: al derivar dos veces un polinomio de grado dos solo quedan constantes, de modo que la Hessiana es la misma en todos los puntos. Segundo, las dos Hessianas son iguales, porque los modelos~\eqref{eq:eta1} y~\eqref{eq:eta2} tienen los mismos coeficientes en los términos cuadráticos y en los productos entre variables. En lo que sigue se denota esta matriz común por $H$.
+ 
+\subsubsection*{La Hessiana es indefinida}
+ 
+Para mostrar que $H$ no es semidefinida negativa basta encontrar un vector $p$ con $p^\top H p>0$, y para mostrar que no es semidefinida positiva basta encontrar un vector $q$ con $q^\top H q<0$.
+ 
+Sea $p = e_1 = (1,0,0)^\top$, que representa un cambio solo en el ángulo $\alpha$. Primero,
+\begin{equation*}
+H e_1 =
+\begin{pmatrix}
+\phantom{-}0.022634 & -0.003719 & -0.001906\\
+-0.003719 & -0.005616 & -0.001969\\
+-0.001906 & -0.001969 & \phantom{-}0.008734
+\end{pmatrix}
+\begin{pmatrix} 1\\ 0\\ 0 \end{pmatrix}
+=
+\begin{pmatrix} \phantom{-}0.022634\\ -0.003719\\ -0.001906 \end{pmatrix},
+\end{equation*}
+y entonces
+\begin{equation*}
+e_1^\top H e_1 = (1,0,0)\begin{pmatrix} \phantom{-}0.022634\\ -0.003719\\ -0.001906 \end{pmatrix} = 0.022634 > 0.
+\end{equation*}
+Sea ahora $q = e_2 = (0,1,0)^\top$, que representa un cambio solo en el diámetro $d_j$. De la misma forma,
+\begin{equation*}
+H e_2 = \begin{pmatrix} -0.003719\\ -0.005616\\ -0.001969 \end{pmatrix},
+\qquad
+e_2^\top H e_2 = (0,1,0)\begin{pmatrix} -0.003719\\ -0.005616\\ -0.001969 \end{pmatrix} = -0.005616 < 0.
+\end{equation*}
+La primera desigualdad muestra que $H$ no es semidefinida negativa, y la segunda que no es semidefinida positiva. Por lo tanto, $H$ es \emph{indefinida}. Como comprobación, los valores propios de $H$ son aproximadamente $-0.00642$, $0.00887$ y $0.02330$: hay valores propios de ambos signos, lo cual también caracteriza a una matriz simétrica indefinida.
+ 
+\subsubsection*{Conclusión}
+ 
+Como $H$ no es semidefinida negativa, $\eta_h$ no es cóncava, y por el teorema anterior $-\eta_h$ no es convexa. Esto vale para una y dos boquillas, porque la Hessiana es la misma. En consecuencia, \emph{el problema es no convexo}. Esto significa que no se puede garantizar que un máximo local sea global.

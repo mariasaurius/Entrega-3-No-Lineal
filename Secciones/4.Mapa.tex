@@ -1,0 +1,75 @@
+% Diagrama que resume el propósito de cada parte del análisis (Secciones 3 a 6)
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  node distance=4.5mm and 6mm,
+  que/.style={draw=MidnightBlue, fill=MidnightBlue!8, rounded corners=2pt,
+              text width=7.4cm, minimum height=1.55cm, align=left,
+              inner sep=4pt},
+  para/.style={draw=ForestGreen, fill=ForestGreen!8, rounded corners=2pt,
+               text width=6.2cm, minimum height=1.55cm, align=left,
+               inner sep=4pt},
+  res/.style={draw=BrickRed, fill=BrickRed!8, rounded corners=2pt,
+              text width=7.4cm, minimum height=1.55cm, align=left,
+              inner sep=4pt},
+  flecha/.style={-{Stealth[length=2.2mm]}, thick, MidnightBlue},
+  lado/.style={-{Stealth[length=2mm]}, ForestGreen, dashed}
+]
+% Encabezados
+\node[font=\small\bfseries, text width=7.4cm, align=center] (h1) {Qué se hace};
+\node[font=\small\bfseries, text width=6.2cm, align=center, right=of h1] (h2) {Para qué se hace};
+
+% 1
+\node[que, below=2mm of h1] (a)
+  {\textbf{Sección~\ref{sec:reformulacion}.} Se revisa el modelo y se pasa a
+   variables codificadas: maximizar $\eta_n(z)$ con $z\in[-1,1]^3$.};
+\node[para, right=of a] (a2)
+  {Tener la función objetivo correcta y un conjunto factible sencillo: el cubo.};
+% 2
+\node[que, below=of a] (b)
+  {\textbf{Secciones~\ref{subsec:forma_kkt} a~\ref{subsec:kkt_particular}.}
+   Se escribe el problema como $\min f_n$ sujeto a $c_i(z)\ge 0$, se arma la
+   lagrangiana y se escriben las condiciones KKT.};
+\node[para, right=of b] (b2)
+  {Obtener las ecuaciones que debe cumplir un candidato a solución.};
+% 3
+\node[que, below=of b] (c)
+  {\textbf{Sección~\ref{subsec:licq} (LICQ).} ¿Toda solución local cumple las
+   condiciones KKT? Sí, porque la LICQ se cumple en todo punto.};
+\node[para, right=of c] (c2)
+  {Poder buscar la solución solo entre los puntos KKT sin perder ninguna.};
+% 4
+\node[que, below=of c] (d)
+  {\textbf{Sección~\ref{subsec:convexidad} (convexidad).} ¿Todo punto KKT es
+   solución? Lo sería si el problema fuera convexo, pero $f_n$ no es convexa.};
+\node[para, right=of d] (d2)
+  {Saber que las condiciones KKT no bastan y que hace falta otra herramienta.};
+% 5
+\node[que, below=of d] (e)
+  {\textbf{Sección~\ref{subsec:segundo_orden} (segundo orden).} Se usa el
+   teorema que revisa el signo de $w^\top G\,w$ en ciertas direcciones $w$.};
+\node[para, right=of e] (e2)
+  {Tener una prueba para decidir si un punto KKT es una solución local.};
+% 8
+\node[que, below=of e] (h)
+  {\textbf{Sección~\ref{sec:algoritmos}.} Se eligen SQP desde varios puntos
+   iniciales y la enumeración de conjuntos activos.};
+\node[para, right=of h] (h2)
+  {Encontrar los puntos KKT numéricamente y asegurar cuál es el óptimo
+   global.};
+% 9
+\node[que, below=of h] (i)
+  {\textbf{Sección~\ref{sec:estrategia}.} Plan para implementar los algoritmos
+   en la tercera entrega.};
+\node[para, right=of i] (i2)
+  {Obtener la configuración de la boquilla con mayor eficiencia para $n=1$ y
+   $n=2$.};
+
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/h,h/i} \draw[flecha] (\x) -- (\y);
+\foreach \x in {a,b,c,d,e,h,i} \draw[lado] (\x) -- (\x2);
+\end{tikzpicture}
+\caption{Camino que sigue el análisis. A la izquierda, lo que se hace en cada
+parte del documento; a la derecha, para qué sirve.}
+\label{fig:mapa}
+\end{figure}

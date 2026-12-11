@@ -1,0 +1,73 @@
+El conjunto factible es el conjunto de todos los puntos que cumplen las restricciones del problema. Como no hay restricciones de igualdad ni otras desigualdades además de las cotas, se reduce a
+\begin{equation}
+X = \left\{ x=(\alpha,\,d_j,\,N_{sod})^\top\in\mathbb{R}^3 \;:\; g_i(x)\le 0,\ i=1,\dots,6 \right\}
+= \left\{ x\in\mathbb{R}^3 \;:\; \begin{aligned} 90 &\le \alpha \le 95\\ 10 &\le d_j \le 14\\ 40 &\le N_{sod} \le 60 \end{aligned} \right\},
+\label{eq:factible}
+\end{equation}
+que también se puede escribir como el producto de intervalos
+\begin{equation*}
+X = [90,\,95]\times[10,\,14]\times[40,\,60].
+\end{equation*}
+Geométricamente, $X$ es una caja (un paralelepípedo rectangular) en $\mathbb{R}^3$. El conjunto factible es el mismo para una y dos boquillas.
+
+\paragraph{Interpretación.} $X$ representa todas las configuraciones de la boquilla, es decir, todas las combinaciones de ángulo, diámetro y distancia, que están dentro de los rangos ensayados por Lakdawala et al.\ (2025) y para las cuales, por lo tanto, el modelo de eficiencia tiene respaldo experimental. Cada punto de $X$ es una turbina que se podría construir y cuya eficiencia el modelo puede predecir.
+
+\subsection{Propiedades}
+
+\paragraph{No es vacío.} El punto $\bar{x}=(92.5,\,12,\,50)^\top$ cumple las seis restricciones, pues $90\le 92.5\le 95$, $10\le 12\le 14$ y $40\le 50\le 60$. Por lo tanto, $\bar{x}\in X$ y $X\neq\emptyset$. Este punto es, además, una configuración que los autores ensayaron experimentalmente (el centro de su diseño).
+
+\paragraph{Es acotado.} Para todo $x\in X$, cada componente está entre sus cotas, de modo que
+\begin{equation*}
+\|x\| = \sqrt{\alpha^2 + d_j^2 + N_{sod}^2} \le \sqrt{95^2 + 14^2 + 60^2} \approx 113.2.
+\end{equation*}
+
+\paragraph{Es cerrado.} Cada restricción $g_i(x)\le 0$ usa una función continua (lineal) con desigualdad no estricta, de modo que el conjunto de puntos que la cumple es cerrado: incluye su frontera. $X$ es la intersección de seis de esos conjuntos, y la intersección de conjuntos cerrados es cerrada. En términos del problema, las configuraciones extremas, como $\alpha = 95^\circ$ o $N_{sod} = 40$~mm, son factibles.
+
+Por ser cerrado y acotado en $\mathbb{R}^3$, $X$ es \emph{compacto}. Esta propiedad se usa en la siguiente sección para garantizar la existencia de una solución.
+
+\paragraph{Es convexo.} Según la definición del curso, $X$ es convexo si para cualquier par de puntos $x,y\in X$ y cualquier $\lambda\in[0,1]$, el punto $\lambda x + (1-\lambda)y$ también pertenece a $X$. Sean $x,y\in X$, $\lambda\in[0,1]$, y sea $x_i$ cualquiera de las componentes, con cotas $l_i\le x_i\le u_i$ y $l_i\le y_i\le u_i$. Como $\lambda\ge 0$ y $1-\lambda\ge 0$,
+\begin{equation*}
+l_i = \lambda\, l_i + (1-\lambda)\, l_i \;\le\; \lambda\, x_i + (1-\lambda)\, y_i \;\le\; \lambda\, u_i + (1-\lambda)\, u_i = u_i.
+\end{equation*}
+Es decir, cada componente de $\lambda x+(1-\lambda)y$ cumple sus cotas, y por lo tanto $\lambda x+(1-\lambda)y\in X$. Así, $X$ es convexo. En términos del problema: si dos configuraciones de la boquilla son factibles, cualquier configuración intermedia entre ellas también lo es.
+
+% =====================================================================
+%  Sección 8: Modelo matemático completo
+% =====================================================================
+
+\subsection{Modelo matemático completo}
+
+Reuniendo las variables de decisión (Sección~4), los parámetros (Sección~5), la función objetivo (Sección~6) y las restricciones (Sección~7), el modelo completo es el siguiente. Para cada número de boquillas $n\in\{1,2\}$, se resuelve el problema
+\begin{equation}
+\boxed{
+\begin{aligned}
+\max_{x=(\alpha,\,d_j,\,N_{sod})^\top\in\mathbb{R}^3} \quad & f_n(x) = \beta_0^{(n)} + \beta_1^{(n)}\,\alpha + \beta_2^{(n)}\,d_j + \beta_3^{(n)}\,N_{sod} \\
+& \phantom{f_n(x) = {}} + \beta_{12}\,\alpha\,d_j + \beta_{13}\,\alpha\,N_{sod} + \beta_{23}\,d_j\,N_{sod} \\
+& \phantom{f_n(x) = {}} + \beta_{11}\,\alpha^2 + \beta_{22}\,d_j^2 + \beta_{33}\,N_{sod}^2 \\[4pt]
+\text{sujeto a} \quad & g_1(x) = 90-\alpha \le 0, \qquad g_2(x) = \alpha-95 \le 0,\\
+& g_3(x) = 10-d_j \le 0, \qquad\, g_4(x) = d_j-14 \le 0,\\
+& g_5(x) = 40-N_{sod} \le 0, \quad\; g_6(x) = N_{sod}-60 \le 0,
+\end{aligned}
+}
+\label{eq:modelo}
+\end{equation}
+con los coeficientes de la Tabla~\ref{tab:coeficientes}.
+
+Con los valores numéricos, el problema para \textbf{una boquilla} es
+\begin{equation*}
+\begin{aligned}
+\max_{\alpha,\,d_j,\,N_{sod}} \quad & 0.646587 - 0.020450\,\alpha - 0.006575\,d_j - 0.013190\,N_{sod} \\
+& - 0.003719\,\alpha\,d_j - 0.001906\,\alpha\,N_{sod} - 0.001969\,d_j\,N_{sod} \\
+& + 0.011317\,\alpha^2 - 0.002808\,d_j^2 + 0.004367\,N_{sod}^2 \\[4pt]
+\text{sujeto a} \quad & 90 \le \alpha \le 95, \quad 10 \le d_j \le 14, \quad 40 \le N_{sod} \le 60,
+\end{aligned}
+\end{equation*}
+y el problema para \textbf{dos boquillas} es
+\begin{equation*}
+\begin{aligned}
+\max_{\alpha,\,d_j,\,N_{sod}} \quad & 0.668212 - 0.022850\,\alpha - 0.009425\,d_j - 0.012910\,N_{sod} \\
+& - 0.003719\,\alpha\,d_j - 0.001906\,\alpha\,N_{sod} - 0.001969\,d_j\,N_{sod} \\
+& + 0.011317\,\alpha^2 - 0.002808\,d_j^2 + 0.004367\,N_{sod}^2 \\[4pt]
+\text{sujeto a} \quad & 90 \le \alpha \le 95, \quad 10 \le d_j \le 14, \quad 40 \le N_{sod} \le 60.
+\end{aligned}
+\end{equation*}

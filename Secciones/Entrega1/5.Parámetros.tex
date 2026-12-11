@@ -1,0 +1,87 @@
+Los parámetros son las cantidades que tienen un valor fijo y conocido en el problema: no se eligen, sino que se toman como dados. En este problema hay tres grupos de parámetros: los coeficientes de los modelos de eficiencia, las cotas de las variables de decisión y las condiciones experimentales bajo las cuales esos modelos son válidos.
+
+\subsection{Coeficientes de los modelos de eficiencia}
+
+Los modelos~\eqref{eq:eta1} y~\eqref{eq:eta2} tienen la misma forma general,
+\begin{equation}
+\begin{aligned}
+\eta_h = {} & \beta_0 + \beta_1\,\alpha + \beta_2\,d_j + \beta_3\,N_{sod}
++ \beta_{12}\,\alpha\,d_j + \beta_{13}\,\alpha\,N_{sod} + \beta_{23}\,d_j\,N_{sod} \\
+& + \beta_{11}\,\alpha^2 + \beta_{22}\,d_j^2 + \beta_{33}\,N_{sod}^2,
+\end{aligned}
+\label{eq:forma_general}
+\end{equation}
+donde cada $\beta$ es un coeficiente estimado por Lakdawala et al.\ (2025) a partir de sus datos experimentales. La Tabla~\ref{tab:coeficientes} presenta sus valores para una y dos boquillas.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{} c l r r @{}}
+\toprule
+\textbf{Símbolo} & \textbf{Término que acompaña} & \textbf{Una boquilla} & \textbf{Dos boquillas} \\
+\midrule
+$\beta_0$ & Término constante & $0.646587$ & $0.668212$ \\
+$\beta_1$ & $\alpha$ & $-0.020450$ & $-0.022850$ \\
+$\beta_2$ & $d_j$ & $-0.006575$ & $-0.009425$ \\
+$\beta_3$ & $N_{sod}$ & $-0.013190$ & $-0.012910$ \\
+$\beta_{12}$ & $\alpha\,d_j$ & $-0.003719$ & $-0.003719$ \\
+$\beta_{13}$ & $\alpha\,N_{sod}$ & $-0.001906$ & $-0.001906$ \\
+$\beta_{23}$ & $d_j\,N_{sod}$ & $-0.001969$ & $-0.001969$ \\
+$\beta_{11}$ & $\alpha^2$ & $0.011317$ & $0.011317$ \\
+$\beta_{22}$ & $d_j^2$ & $-0.002808$ & $-0.002808$ \\
+$\beta_{33}$ & $N_{sod}^2$ & $0.004367$ & $0.004367$ \\
+\bottomrule
+\end{tabular}
+\caption{Coeficientes de los modelos de eficiencia para el rodete Turgo. Fuente: Lakdawala et al.\ (2025, ecuaciones~8 y~9, p.~16).}
+\label{tab:coeficientes}
+\end{table}
+
+Los coeficientes no tienen una interpretación física directa: provienen de un ajuste estadístico y se usan tal como los reportan los autores. Se observa que los dos modelos solo difieren en los cuatro primeros coeficientes (el término constante y los coeficientes lineales); los coeficientes de los términos cuadráticos y de los productos entre variables son iguales. Esta es la razón por la cual las dos Hessianas calculadas en la Sección~3 coinciden.
+
+Según los autores, el modelo cuadrático del cual provienen estas ecuaciones tiene un coeficiente de determinación ajustado de $0.9532$ (Lakdawala et al., 2025, Apéndice~A3), lo que indica que reproduce bien los datos experimentales dentro de los rangos ensayados.
+
+\subsection{Cotas de las variables de decisión}
+
+Las cotas inferiores y superiores de las variables de decisión, presentadas en la Sección~4, también son parámetros del modelo (Tabla~\ref{tab:cotas}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X c c >{\raggedright\arraybackslash}p{4.2cm} @{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{Unidad} & \textbf{Valor} & \textbf{Fuente} \\
+\midrule
+$l_1,\ u_1$ & Cotas del ángulo de la boquilla $\alpha$ & grados & $90,\ 95$ & Lakdawala et al.\ (2025, Tabla~5) \\
+$l_2,\ u_2$ & Cotas del diámetro de la boquilla $d_j$ & mm & $10,\ 14$ & Lakdawala et al.\ (2025, Tabla~5) \\
+$l_3,\ u_3$ & Cotas de la distancia boquilla--álabe $N_{sod}$ & mm & $40,\ 60$ & Lakdawala et al.\ (2025, Tabla~5) \\
+\bottomrule
+\end{tabularx}
+\caption{Cotas de las variables de decisión.}
+\label{tab:cotas}
+\end{table}
+
+\subsection{Condiciones experimentales fijas}
+
+Los modelos de eficiencia solo son válidos para las condiciones en las que se realizaron los ensayos. Estas condiciones no aparecen explícitamente en la función objetivo, pero definen el sistema al que se refiere el problema (Tabla~\ref{tab:condiciones}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X c c >{\raggedright\arraybackslash}p{3.6cm} @{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{Unidad} & \textbf{Valor} & \textbf{Fuente} \\
+\midrule
+$H$ & Cabeza disponible, constante en todos los ensayos & m & $10$ & Lakdawala et al.\ (2025, p.~4) \\
+$D_p$ & Diámetro primitivo del rodete & mm & $100$ & Lakdawala et al.\ (2025, Tabla~2) \\
+$z$ & Número de álabes del rodete Turgo & -- & $24$ & Lakdawala et al.\ (2025, p.~6) \\
+-- & Tipo de rodete & -- & Turgo & Decisión de este trabajo (Sección~1) \\
+$\rho$ & Densidad del agua & kg/m$^3$ & $\approx 1000$ & Valor estándar \\
+$g$ & Aceleración de la gravedad & m/s$^2$ & $\approx 9.81$ & Valor estándar \\
+\bottomrule
+\end{tabularx}
+\caption{Condiciones experimentales fijas. La densidad $\rho$ y la gravedad $g$ solo intervienen en la definición de la eficiencia~\eqref{eq:eta}, no en los modelos de optimización.}
+\label{tab:condiciones}
+\end{table}

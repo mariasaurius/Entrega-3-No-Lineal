@@ -1,0 +1,443 @@
+% =====================================================================
+% Sección 3. Revisión y ajuste de la formulación matemática
+% (punto 2.1 de las directrices de la segunda entrega)
+% Paquetes usados: amsmath, amssymb, booktabs, array (cargado por tabularx)
+% El encabezado \section y la etiqueta sec:reformulacion están en main.tex
+% =====================================================================
+En esta sección se retoma el modelo de la primera entrega y se revisa si su
+estructura es adecuada para las técnicas de programación no lineal con
+restricciones. La conclusión tiene dos partes. Primero, la estructura del
+problema \emph{sí} es adecuada: no hace falta reformularlo
+(Sección~\ref{subsec:adecuado}). Segundo, la revisión mostró que se requiere un
+ajuste: las ecuaciones de eficiencia publicadas por Lakdawala et al.\ (2025)
+están escritas en \emph{variables codificadas}, no en grados y milímetros
+(Sección~\ref{subsec:codificadas}). Este ajuste no cambia el problema, que
+sigue siendo maximizar la eficiencia del rodete Turgo con una y con dos
+boquillas, sino la escala en que se evalúa la función objetivo.
+
+% ---------------------------------------------------------------------
+\subsection{Modelo de la primera entrega}\label{subsec:modelo_e1}
+
+En la primera entrega, para cada número de boquillas $n\in\{1,2\}$, se planteó el
+problema
+\begin{equation}\label{eq:P0}
+  \max_{x=(\alpha,\,d_j,\,N_{sod})^\top\in\mathbb{R}^3} \ \eta_n(x)
+  \qquad\text{sujeto a}\qquad g_i(x)\le 0,\quad i=1,\dots,6,
+\end{equation}
+donde $\eta_n$ es el modelo cuadrático de eficiencia del rodete Turgo con $n$
+boquillas (ecuaciones 8 y 9 de Lakdawala et al., 2025, p.~1407), evaluado
+directamente en el ángulo $\alpha$ (grados), el diámetro $d_j$ (mm) y la
+distancia $N_{sod}$ (mm), y las restricciones son las seis cotas
+\begin{align*}
+  g_1(x) &= 90-\alpha\le 0, & g_2(x) &= \alpha-95\le 0,\\
+  g_3(x) &= 10-d_j\le 0,    & g_4(x) &= d_j-14\le 0,\\
+  g_5(x) &= 40-N_{sod}\le 0,& g_6(x) &= N_{sod}-60\le 0.
+\end{align*}
+El conjunto factible es la caja $X=[90,95]\times[10,14]\times[40,60]$.
+
+% ---------------------------------------------------------------------
+\subsection{¿Es adecuada la estructura del modelo para programación no lineal?}
+\label{subsec:adecuado}
+
+La teoría de optimización con restricciones del curso supone que la función
+objetivo y las funciones de restricción son suaves y toman valores reales. El
+modelo~\eqref{eq:P0} cumple esas condiciones:
+\begin{enumerate}
+  \item la función objetivo es un polinomio de grado dos, de modo que es continua
+  y tiene derivadas continuas de todos los órdenes;
+  \item las seis funciones de restricción son lineales (polinomios de grado
+  uno) y, por lo tanto, también son suaves;
+  \item las tres variables de decisión son continuas;
+  \item no hay restricciones de igualdad, y las desigualdades son cotas simples;
+  \item el conjunto factible es una caja: no vacío, compacto y convexo.
+\end{enumerate}
+
+\paragraph{Número de boquillas.}
+La única variable que no es continua es el número de boquillas. Lakdawala et
+al.\ (2025, Tabla~5, p.~1402) lo tratan como un factor \emph{categórico}: no hay
+una fórmula de la eficiencia que dependa de $n$ de forma continua, sino una
+ecuación distinta para cada valor, y un valor intermedio como $n=1.5$ no tiene
+significado. Por eso se mantiene la enumeración de la primera entrega: se
+resuelven dos problemas continuos, uno para $n=1$ y otro para $n=2$, y se elige
+el mejor. Como
+\[
+  \max_{x\in X,\ n\in\{1,2\}}\eta(x,n)
+  =\max\Big\{\max_{x\in X}\eta(x,1),\ \max_{x\in X}\eta(x,2)\Big\},
+\]
+la enumeración es exacta (no es una aproximación) y evita plantear un problema
+con variables enteras.
+
+\paragraph{Conclusión de la revisión.}
+El problema puede abordarse directamente con programación no lineal con
+restricciones. No hay funciones no diferenciables que suavizar, ni variables
+enteras que eliminar, ni restricciones no lineales que linealizar. Por lo
+tanto, \emph{no se propone ninguna reformulación de la estructura del problema}.
+La dificultad está en la no convexidad de la función objetivo, que es una
+propiedad del problema y no de la forma de escribirlo; se analiza en la
+Sección~\ref{sec:kkt}. Lo que sí se requiere es el ajuste de escala que se
+explica a continuación.
+
+% ---------------------------------------------------------------------
+\subsection{Ajuste necesario: las ecuaciones están en variables codificadas}
+\label{subsec:codificadas}
+
+\paragraph{Qué es una variable codificada.}
+En un diseño de experimentos cada factor numérico se ensaya en pocos niveles.
+Lakdawala et al.\ (2025, p.~1402) usaron un diseño central compuesto centrado en
+las caras (con parámetro de diseño igual a $1$, que no debe confundirse con el
+ángulo $\alpha$), de modo que cada factor se ensayó en tres niveles: bajo, central
+y alto. La \emph{codificación} es un cambio de escala que lleva el nivel bajo a
+$-1$, el central a $0$ y el alto a $+1$. Si una variable $x_i$ cumple
+$l_i\le x_i\le u_i$, se definen su centro y su semiamplitud
+\[
+  m_i=\frac{l_i+u_i}{2},\qquad r_i=\frac{u_i-l_i}{2},
+\]
+y su versión codificada es
+\begin{equation}\label{eq:codif_general}
+  z_i=\frac{x_i-m_i}{r_i}.
+\end{equation}
+Para las tres variables del problema se obtiene la Tabla~\ref{tab:codificacion}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+Variable & $l_i$ & $u_i$ & Centro $m_i$ & Semiamplitud $r_i$ & Variable codificada\\
+\midrule
+$\alpha$ (grados) & 90 & 95 & 92.5 & 2.5 & $z_1=(\alpha-92.5)/2.5$\\
+$d_j$ (mm)        & 10 & 14 & 12   & 2   & $z_2=(d_j-12)/2$\\
+$N_{sod}$ (mm)    & 40 & 60 & 50   & 10  & $z_3=(N_{sod}-50)/10$\\
+\bottomrule
+\end{tabular}
+\caption{Codificación de las variables de decisión. Los rangos son los de
+Lakdawala et al.\ (2025, Tabla~5, p.~1402).}
+\label{tab:codificacion}
+\end{table}
+
+\paragraph{Evidencia de que los coeficientes corresponden a variables codificadas.}
+\begin{enumerate}
+  \item \textbf{Lo dicen los autores.} En la Tabla~5 (p.~1402), a cada factor
+  numérico se le asigna un valor codificado ($x_1$, $x_2$ y $x_3$), y en la
+  p.~1407 los autores aclaran que las letras que aparecen en las ecuaciones
+  representan los valores codificados de los factores.
+
+  \item \textbf{Con unidades físicas el resultado es imposible.} Si la ecuación de
+  dos boquillas se evalúa en $\alpha=90$, $d_j=10$ y $N_{sod}=40$, sin
+  codificar, como se hizo implícitamente en la primera entrega, se obtiene
+  $\eta_2\approx 85.38$, es decir, una eficiencia de $8538$\,\%. Esto no tiene
+  sentido físico, pues una eficiencia está entre $0$ y $1$.
+
+  \item \textbf{Con variables codificadas se reproducen las predicciones de los
+  autores.} La corrida 11 de la Tabla~6 (p.~1403) corresponde al rodete Turgo
+  con dos boquillas en $(90,10,40)$, es decir, en $z=(-1,-1,-1)$. Como
+  $z_1z_2=z_1z_3=z_2z_3=1$ y $z_1^2=z_2^2=z_3^2=1$, la ecuación de dos boquillas da
+  \begin{align*}
+    \eta_2(-1,-1,-1) &= 0.668212 + 0.022850 + 0.009425 + 0.012910\\
+                     &\quad - 0.003719 - 0.001906 - 0.001969\\
+                     &\quad + 0.011317 - 0.002808 + 0.004367\\
+                     &= 0.718679 \approx 0.7187,
+  \end{align*}
+  que es exactamente el valor predicho que reportan los autores para esa
+  corrida. Del mismo modo, la configuración que los autores reportan como
+  óptima, $(95,14,40)$ con dos boquillas (Tabla~8, p.~1409), corresponde a
+  $z=(1,1,-1)$. Ahí $z_1z_2=1$, $z_1z_3=z_2z_3=-1$ y todos los cuadrados valen
+  $1$, de modo que
+  \begin{align*}
+    \eta_2(1,1,-1) &= 0.668212 - 0.022850 - 0.009425 + 0.012910\\
+                   &\quad - 0.003719 + 0.001906 + 0.001969\\
+                   &\quad + 0.011317 - 0.002808 + 0.004367\\
+                   &= 0.661879 \approx 0.6619,
+  \end{align*}
+  que coincide con la eficiencia de $66.19$\,\% reportada.
+
+  \item \textbf{La comprobación vale para toda la tabla.} Al evaluar las
+  ecuaciones 8 y 9 en variables codificadas en las 40 corridas del rodete
+  Turgo de la Tabla~6, se reproduce el valor predicho, redondeado a cuatro
+  decimales, en 39 de ellas. La única excepción es la corrida~15, cuyo valor
+  predicho ($0.6378$) es distinto del de la corrida~64 ($0.6641$) a pesar de que
+  ambas tienen la misma configuración (Turgo, una boquilla, $(92.5,12,40)$);
+  como dos corridas idénticas deben tener la misma predicción, se trata de una
+  inconsistencia de la tabla, y el valor de la corrida~64 sí coincide con el
+  modelo codificado. Esta verificación es elaboración propia.
+\end{enumerate}
+
+\paragraph{Consecuencia para el modelo.}
+La función que debe maximizarse \emph{no} es el polinomio evaluado en $\alpha$,
+$d_j$ y $N_{sod}$, sino el mismo polinomio evaluado en las variables
+codificadas $z_1$, $z_2$ y $z_3$:
+\begin{equation}\label{eq:eta_cod}
+\begin{aligned}
+  \eta_n(z) ={}& \beta_0^{(n)} + \beta_1^{(n)} z_1 + \beta_2^{(n)} z_2
+                + \beta_3^{(n)} z_3
+                + \beta_{12}\, z_1 z_2 + \beta_{13}\, z_1 z_3 + \beta_{23}\, z_2 z_3\\
+              &+ \beta_{11}\, z_1^2 + \beta_{22}\, z_2^2 + \beta_{33}\, z_3^2,
+\end{aligned}
+\end{equation}
+con los coeficientes de la Tabla~\ref{tab:coef_cod}. Con los valores numéricos,
+$\eta_1$ es la ecuación~\eqref{eq:eta1} y $\eta_2$ la ecuación~\eqref{eq:eta2}
+de la Sección~\ref{sec:descripcion}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Coeficiente & Término & Una boquilla ($n=1$) & Dos boquillas ($n=2$)\\
+\midrule
+$\beta_0^{(n)}$ & constante & $0.646587$  & $0.668212$\\
+$\beta_1^{(n)}$ & $z_1$     & $-0.020450$ & $-0.022850$\\
+$\beta_2^{(n)}$ & $z_2$     & $-0.006575$ & $-0.009425$\\
+$\beta_3^{(n)}$ & $z_3$     & $-0.013190$ & $-0.012910$\\
+$\beta_{12}$    & $z_1z_2$  & $-0.003719$ & $-0.003719$\\
+$\beta_{13}$    & $z_1z_3$  & $-0.001906$ & $-0.001906$\\
+$\beta_{23}$    & $z_2z_3$  & $-0.001969$ & $-0.001969$\\
+$\beta_{11}$    & $z_1^2$   & $0.011317$  & $0.011317$\\
+$\beta_{22}$    & $z_2^2$   & $-0.002808$ & $-0.002808$\\
+$\beta_{33}$    & $z_3^2$   & $0.004367$  & $0.004367$\\
+\bottomrule
+\end{tabular}
+\caption{Coeficientes del modelo de eficiencia del rodete Turgo en variables
+codificadas. Fuente: Lakdawala et al.\ (2025, ecuaciones 8 y 9, p.~1407).}
+\label{tab:coef_cod}
+\end{table}
+
+El análisis de la primera entrega (gradiente, Hessiana y no convexidad) se hizo
+derivando el polinomio respecto a las variables en que está escrito. Por lo
+tanto, esos cálculos siguen siendo correctos si se leen en las variables
+codificadas: la matriz
+\begin{equation}\label{eq:H_cod}
+  H=\nabla^2\eta_n(z)=
+  \begin{pmatrix}
+     0.022634 & -0.003719 & -0.001906\\
+    -0.003719 & -0.005616 & -0.001969\\
+    -0.001906 & -0.001969 &  0.008734
+  \end{pmatrix}
+\end{equation}
+es la Hessiana de $\eta_n$ respecto a $z$, para $n=1$ y $n=2$. Lo que cambia es
+la interpretación de los puntos: el punto $(90,10,40)$ en unidades físicas es
+$(-1,-1,-1)$ en variables codificadas.
+
+% ---------------------------------------------------------------------
+\subsection{El cambio de escala no altera el problema}\label{subsec:equivalencia}
+
+Trabajar en variables codificadas es un cambio de variables. En esta sección se
+demuestra que es una reformulación \emph{matemáticamente equivalente}: el
+problema en $z$ tiene las mismas soluciones que el problema en unidades
+físicas.
+
+Se define la función $T:\mathbb{R}^3\to\mathbb{R}^3$ que lleva cada configuración
+física a su versión codificada,
+\begin{equation}\label{eq:T}
+  z=T(x)=
+  \begin{pmatrix}
+    (\alpha-92.5)/2.5\\[2pt]
+    (d_j-12)/2\\[2pt]
+    (N_{sod}-50)/10
+  \end{pmatrix}.
+\end{equation}
+Despejando cada componente se obtiene su inversa,
+\begin{equation}\label{eq:Tinv}
+  x=T^{-1}(z)=
+  \begin{pmatrix}
+    92.5+2.5\,z_1\\
+    12+2\,z_2\\
+    50+10\,z_3
+  \end{pmatrix}.
+\end{equation}
+Así, a cada $x$ le corresponde un único $z$ y viceversa: $T$ es biyectiva.
+
+\paragraph{La caja $X$ se transforma en el cubo $[-1,1]^3$.}
+El cambio de variables lleva el conjunto factible original, la caja $X$, al cubo
+$[-1,1]^3$, y solo a él.
+
+\noindent\textbf{Lema 1.} $x\in X$ si y solo si $T(x)\in[-1,1]^3$.
+
+\noindent\textit{Demostración.} Para el ángulo, restando $92.5$ y luego
+dividiendo entre $2.5>0$ (lo cual no cambia el sentido de las desigualdades),
+\[
+  90\le\alpha\le 95
+  \iff -2.5\le \alpha-92.5\le 2.5
+  \iff -1\le \frac{\alpha-92.5}{2.5}\le 1
+  \iff -1\le z_1\le 1.
+\]
+De la misma forma, $10\le d_j\le 14\iff -2\le d_j-12\le 2\iff -1\le z_2\le 1$, y
+$40\le N_{sod}\le 60\iff -10\le N_{sod}-50\le 10\iff -1\le z_3\le 1$. Como las
+tres equivalencias valen a la vez, $x\in X\iff z\in[-1,1]^3$. \hfill$\square$
+
+\paragraph{El cambio de variables no altera las soluciones.}
+El siguiente resultado muestra que resolver el problema en variables
+codificadas equivale a resolverlo en unidades físicas.
+
+\noindent\textbf{Proposición 1 (equivalencia).} Sea $\tilde\eta_n(x)=\eta_n\big(T(x)\big)$
+la eficiencia en unidades físicas, que en la Sección~\ref{subsec:decisiones} se
+denotó $\eta(x,n)$.
+\begin{enumerate}
+  \item[(a)] $x^*$ es un maximizador global de $\tilde\eta_n$ en $X$ si y solo si
+  $z^*=T(x^*)$ es un maximizador global de $\eta_n$ en $[-1,1]^3$, y los valores
+  óptimos son iguales.
+  \item[(b)] $x^*$ es un maximizador local de $\tilde\eta_n$ en $X$ si y solo si
+  $z^*=T(x^*)$ es un maximizador local de $\eta_n$ en $[-1,1]^3$.
+\end{enumerate}
+
+\noindent\textit{Demostración.}
+(a) Por el Lema~1 y la biyectividad de $T$, cuando $x$ recorre $X$, el punto
+$z=T(x)$ recorre todo el cubo $[-1,1]^3$. Entonces
+\[
+  \tilde\eta_n(x)\le\tilde\eta_n(x^*)\ \ \forall x\in X
+  \iff
+  \eta_n\big(T(x)\big)\le\eta_n\big(T(x^*)\big)\ \ \forall x\in X
+  \iff
+  \eta_n(z)\le\eta_n(z^*)\ \ \forall z\in[-1,1]^3,
+\]
+y además $\tilde\eta_n(x^*)=\eta_n(z^*)$.
+
+(b) Hay que ver que $T$ y $T^{-1}$ llevan puntos cercanos a puntos cercanos. Si
+$x,x'\in\mathbb{R}^3$, como las semiamplitudes son $2.5$, $2$ y $10$, todas
+mayores o iguales que $2$,
+\[
+  \|T(x)-T(x')\|^2
+  =\frac{(\alpha-\alpha')^2}{2.5^2}+\frac{(d_j-d_j')^2}{2^2}
+   +\frac{(N_{sod}-N_{sod}')^2}{10^2}
+  \le\frac{1}{2^2}\,\|x-x'\|^2,
+\]
+es decir, $\|T(x)-T(x')\|\le\tfrac12\|x-x'\|$. Del mismo modo, de
+\eqref{eq:Tinv}, $\|T^{-1}(z)-T^{-1}(z')\|\le 10\,\|z-z'\|$.
+Supóngase que $z^*$ es maximizador local: existe $\varepsilon>0$ tal que
+$\eta_n(z)\le\eta_n(z^*)$ para todo $z\in[-1,1]^3$ con $\|z-z^*\|<\varepsilon$.
+Si $x\in X$ cumple $\|x-x^*\|<2\varepsilon$, entonces
+$\|T(x)-z^*\|\le\tfrac12\|x-x^*\|<\varepsilon$ y, por el Lema~1,
+$T(x)\in[-1,1]^3$; luego $\tilde\eta_n(x)=\eta_n(T(x))\le\eta_n(z^*)=\tilde\eta_n(x^*)$.
+Así, $x^*$ es maximizador local. El recíproco es igual, usando
+$T^{-1}$ y el radio $\varepsilon/10$. \hfill$\square$
+
+\paragraph{Efecto sobre las derivadas y la convexidad.}
+Como cada $z_i$ depende de una sola variable física, la regla de la cadena da,
+por ejemplo para el ángulo,
+\[
+  \frac{\partial\tilde\eta_n}{\partial\alpha}
+  =\frac{\partial\eta_n}{\partial z_1}\,\frac{dz_1}{d\alpha}
+  =\frac{1}{2.5}\,\frac{\partial\eta_n}{\partial z_1},
+  \qquad
+  \frac{\partial^2\tilde\eta_n}{\partial\alpha^2}
+  =\frac{1}{2.5}\,\frac{\partial}{\partial\alpha}\left(\frac{\partial\eta_n}{\partial z_1}\right)
+  =\frac{1}{2.5^2}\,\frac{\partial^2\eta_n}{\partial z_1^2},
+\]
+y para una derivada cruzada,
+\[
+  \frac{\partial^2\tilde\eta_n}{\partial\alpha\,\partial d_j}
+  =\frac{1}{2.5}\,\frac{\partial}{\partial d_j}\left(\frac{\partial\eta_n}{\partial z_1}\right)
+  =\frac{1}{2.5}\cdot\frac{1}{2}\,\frac{\partial^2\eta_n}{\partial z_2\,\partial z_1}.
+\]
+En general, la entrada $(i,j)$ de la Hessiana en unidades físicas es
+$H_{ij}/(r_ir_j)$. Como $r_i^2>0$, los elementos de la diagonal conservan su
+signo:
+\begin{align*}
+  \frac{\partial^2\tilde\eta_n}{\partial\alpha^2}&=\frac{0.022634}{2.5^2}=0.003621>0,\\
+  \frac{\partial^2\tilde\eta_n}{\partial d_j^2}&=\frac{-0.005616}{2^2}=-0.001404<0,\\
+  \frac{\partial^2\tilde\eta_n}{\partial N_{sod}^2}&=\frac{0.008734}{10^2}=0.0000873>0.
+\end{align*}
+En las dos escalas hay un elemento positivo y uno negativo en la diagonal de la
+Hessiana. En variables codificadas ocurre lo mismo: el primer elemento de la
+diagonal de $H$ es $0.022634>0$ y el segundo es $-0.005616<0$. Es decir,
+moviendo solo el ángulo, $\eta_n$ es una parábola que abre hacia arriba, y
+moviendo solo el diámetro, una que abre hacia abajo, así que $\eta_n$ no es
+cóncava ni convexa (en la Sección~\ref{subsec:convexidad} se muestra con un
+contraejemplo). Lo mismo
+ocurre en unidades físicas. La no convexidad del problema no depende de la
+escala, como era de esperarse por la Proposición~1.
+
+% ---------------------------------------------------------------------
+\subsection{Reformulación equivalente y aproximaciones}\label{subsec:equiv_aprox}
+
+La Tabla~\ref{tab:equiv_aprox} distingue los cambios que son equivalencias
+matemáticas de las aproximaciones que el modelo contiene desde la primera
+entrega. Ninguna aproximación es nueva: todas provienen de usar el modelo
+empírico de los autores como función objetivo.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.2cm}
+                  >{\raggedright\arraybackslash}p{2.4cm}
+                  >{\raggedright\arraybackslash}p{4.4cm}
+                  >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Cambio & Tipo & Qué se conserva & Qué se modifica\\
+\midrule
+Variables codificadas $z=T(x)$ & Equivalente &
+Óptimos globales y locales, valor óptimo, no convexidad (Prop.~1) &
+Solo la escala y las unidades; la solución se recupera con $x^*=T^{-1}(z^*)$\\[4pt]
+Enumeración de $n\in\{1,2\}$ & Equivalente &
+El óptimo conjunto en $(x,n)$ & Se resuelven dos problemas en vez de uno\\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Aproximaciones heredadas de la primera entrega}}\\
+\midrule
+Metamodelo cuadrático en lugar de la eficiencia física & Aproximación &
+La tendencia de la eficiencia dentro de la caja ensayada ($R^2$ ajustado $0.9532$) &
+Se ignora la física del flujo; sin validez fuera de la caja\\[4pt]
+$d_j$ continua & Aproximación &
+El rango ensayado $[10,14]$ mm &
+Se admiten diámetros intermedios que no se ensayaron\\[4pt]
+Coeficientes $\beta$ fijos & Aproximación &
+Los valores estimados por los autores &
+Se ignora la incertidumbre estadística de la estimación\\
+\bottomrule
+\end{tabular}
+\caption{Cambios del modelo: equivalencias y aproximaciones.}
+\label{tab:equiv_aprox}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Modelo revisado}\label{subsec:modelo_final}
+
+Para cada número de boquillas $n\in\{1,2\}$ se considera el problema
+\begin{equation}\label{eq:Pn}
+\begin{aligned}
+  \max_{z=(z_1,z_2,z_3)^\top\in\mathbb{R}^3}\quad & \eta_n(z)\\
+  \text{sujeto a}\quad
+    & -1\le z_1\le 1,\\
+    & -1\le z_2\le 1,\\
+    & -1\le z_3\le 1,
+\end{aligned}
+\end{equation}
+donde $\eta_n$ es el polinomio~\eqref{eq:eta_cod} con los coeficientes de la
+Tabla~\ref{tab:coef_cod}. Es el mismo problema de la primera entrega, con la
+función objetivo evaluada en la escala correcta. Sus elementos son los
+siguientes.
+\begin{itemize}
+  \item \textbf{Variables de decisión y dominios.} $z_1$, $z_2$ y $z_3$ son el
+  ángulo de la boquilla, el diámetro de la boquilla y la distancia
+  boquilla--álabe en escala codificada; cada una toma valores reales en
+  $[-1,1]$. Sus valores físicos se recuperan con \eqref{eq:Tinv}:
+  $\alpha=92.5+2.5z_1$, $d_j=12+2z_2$ y $N_{sod}=50+10z_3$.
+  \item \textbf{Función objetivo.} La eficiencia hidráulica predicha
+  $\eta_n(z)$, que se maximiza.
+  \item \textbf{Restricciones de igualdad.} No hay.
+  \item \textbf{Restricciones de desigualdad.} Seis desigualdades lineales:
+  $z_i\ge -1$ y $z_i\le 1$ para $i=1,2,3$. No hay desigualdades distintas de las
+  cotas.
+  \item \textbf{Restricciones de cota.} Las seis desigualdades son cotas sobre
+  las variables: $-1\le z_i\le 1$.
+  \item \textbf{Conjunto factible.}
+  \begin{equation}\label{eq:Omega}
+    \Omega=\{z\in\mathbb{R}^3 : -1\le z_i\le 1,\ i=1,2,3\}=[-1,1]^3 .
+  \end{equation}
+  Es no vacío, pues $z=0$ (el centro del diseño experimental,
+  $(92.5,12,50)$ en unidades físicas) cumple las seis desigualdades. Es cerrado,
+  porque está definido por desigualdades no estrictas entre funciones continuas;
+  acotado, porque $\|z\|\le\sqrt{3}$ para todo $z\in\Omega$; y, por lo tanto,
+  compacto. Es convexo: si $z,w\in\Omega$ y $t\in[0,1]$, cada componente del
+  punto $tz+(1-t)w$ cumple
+  \[
+    -1=t(-1)+(1-t)(-1)\ \le\ t z_i+(1-t)w_i\ \le\ t(1)+(1-t)(1)=1,
+  \]
+  de modo que $tz+(1-t)w\in\Omega$. Como $\eta_n$ es continua y $\Omega$ es
+  compacto, por el teorema de Weierstrass cada problema~\eqref{eq:Pn} tiene al
+  menos un maximizador global.
+\end{itemize}
+
+\paragraph{Recuperación de la solución en unidades físicas.}
+Si $z^{*(n)}$ es un maximizador global de \eqref{eq:Pn} para $n=1,2$, la
+configuración óptima de la turbina se obtiene así: se elige el número de
+boquillas $n^*$ con el mayor valor $\eta_{n}\big(z^{*(n)}\big)$, la eficiencia
+máxima es $\eta^*=\eta_{n^*}\big(z^{*(n^*)}\big)$, y la configuración física es
+$x^*=T^{-1}\big(z^{*(n^*)}\big)$.

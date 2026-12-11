@@ -1,0 +1,96 @@
+% =====================================================================
+%  Sección 10: Análisis preliminar de las propiedades del problema
+% =====================================================================
+
+En esta sección se identifican las principales propiedades matemáticas del problema~\eqref{eq:modelo}, usando los resultados de las secciones anteriores. Todo el análisis vale para una y dos boquillas, porque las dos funciones objetivo tienen la misma Hessiana y el mismo conjunto factible.
+
+\subsection{Continuidad y diferenciabilidad}
+
+La función objetivo $f_n$ es un polinomio en $\alpha$, $d_j$ y $N_{sod}$. Por lo tanto, es continua en todo $\mathbb{R}^3$ y tiene derivadas parciales continuas de todos los órdenes. En particular, es dos veces continuamente diferenciable: su gradiente se calculó en la Sección~3, y su Hessiana $H$ es constante.
+
+Las restricciones $g_i$ también son polinomios (de grado uno), de modo que también son continuas y diferenciables. Así, todas las funciones del problema son suaves, lo cual permite usar el gradiente y la Hessiana tanto para analizar el problema como para resolverlo.
+
+\subsection{Convexidad}
+
+Como se mostró en las secciones anteriores
+\begin{itemize}
+\item el conjunto factible $X$ es convexo, pues es una caja definida por restricciones lineales;
+\item la función objetivo no es cóncava, pues su Hessiana $H$ es indefinida.
+\end{itemize}
+Por lo tanto, el problema de maximización es no convexo, y la no convexidad proviene únicamente de la función objetivo. La consecuencia principal es que no se puede asegurar que un máximo local sea un máximo global.
+
+\subsection{Existencia de máximos y mínimos}
+
+Se usa el siguiente resultado clásico del cálculo.
+
+\medskip
+\noindent\textbf{Teorema de Weierstrass (valor extremo).} Si $f$ es una función continua y $X$ es un conjunto no vacío, cerrado y acotado, entonces $f$ alcanza un valor máximo y un valor mínimo en $X$.
+\medskip
+
+La función objetivo $f_n$ es continua y el conjunto factible $X$ es no vacío, cerrado y acotado. Por lo tanto, \emph{el problema tiene al menos una solución}: existe una configuración $x^*\in X$ con $f_n(x^*)\ge f_n(x)$ para todo $x\in X$. Lo mismo vale para el mínimo, aunque este no es de interés en el problema.
+
+\subsection{Posibles dificultades numéricas}
+
+Aunque la función objetivo es un polinomio suave, el problema presenta varias características que pueden dificultar su solución numérica. Las principales son las siguientes.
+
+\textbf{Escalas y unidades distintas entre variables.} Las tres variables de decisión tienen magnitudes muy distintas: $\alpha \in [90,95]$ se mide en grados, $d_j \in [10,14]$ y $N_{sod}\in [40,60]$ se miden en milímetros. Una diferencia de $10^\circ$ en $\alpha$ no es comparable con una diferencia de $10$ mm en $d_j$ o $N_{sod}$, ni desde el punto de vista físico ni desde el punto de vista numérico. Los métodos de optimización que miden el tamaño de un paso con la norma euclidiana $\|p\|_2$ pueden verse afectados por esta diferencia de escalas, pues un desplazamiento de $1$ unidad en $\alpha$ no produce el mismo efecto que un desplazamiento de $1$ unidad en $d_j$ o en $N_{sod}$.
+
+\textbf{Hessiana indefinida.} Como se mostró en la Sección 3.5, $\nabla^2 f_n$ es indefinida. Los métodos tipo Newton para minimización suponen que la Hessiana es definida positiva para que el paso de Newton sea una dirección de descenso. 
+
+
+\textbf{No convexidad y trampas en puntos de silla.} Al ser un problema no convexo, un método de optimización local puede quedar atrapado en un punto de silla o en un máximo local que no sea el global. 
+
+\textbf{Carácter empírico del modelo.} La función objetivo es un modelo cuadrático ajustado estadísticamente a partir de $80$ ensayos. Pequeñas variaciones en los coeficientes $\beta$ (debidas a la incertidumbre del ajuste) pueden desplazar ligeramente la posición del máximo. Además, el modelo no es confiable fuera de la caja $X$, de modo que las cotas no son opcionales sino que delimitan la región donde el problema tiene sentido.
+
+\section*{Supuestos de modelación}
+
+Los supuestos que sustentan el modelo matemático planteado son los siguientes.
+
+\begin{enumerate}
+    \item \textbf{Condiciones experimentales fijas.}  
+    Todos los ensayos se realizaron con una cabeza constante
+    \[
+    H=10\ \text{m},
+    \]
+    un rodete Turgo de eje vertical con diámetro primitivo
+    \[
+    D_p=100\ \text{mm}
+    \]
+    y $24$ álabes. Por tanto, estas cantidades se tratan como parámetros fijos y no como variables de decisión.
+
+    \item \textbf{Geometría y material del rodete fijos.}  
+    Se supone que la geometría de los álabes, el material del rodete y el diseño general de la turbina son los mismos que en los ensayos de Lakdawala et al. (2025). El problema de optimización solo considera variaciones en el ángulo de la boquilla $\alpha$, el diámetro de la boquilla $d_j$, la distancia boquilla-álabe $N_{sod}$ y el número de boquillas $n$.
+
+    \item \textbf{Validez del modelo empírico solo dentro de los rangos ensayados.}  
+    La función objetivo es un metamodelo cuadrático ajustado por mínimos cuadrados a datos experimentales. Se supone que dicho modelo representa adecuadamente la eficiencia hidráulica únicamente dentro de la caja experimental
+    \[
+    90\le \alpha\le 95,\qquad
+    10\le d_j\le 14,\qquad
+    40\le N_{sod}\le 60.
+    \]
+    Fuera de estos rangos no se cuenta con respaldo experimental, por lo que las cotas del problema provienen de la validez del modelo y no de una limitación física de la turbina.
+
+    \item \textbf{Coeficientes del modelo tratados como parámetros fijos.}  
+    Los coeficientes $\beta$ de los modelos (2) y (3), reportados por Lakdawala et al. (2025), se consideran valores conocidos y constantes. No se modela explícitamente la incertidumbre estadística de dichos coeficientes.
+
+
+    \item \textbf{Tratamiento continuo del diámetro de la boquilla.}  
+    Aunque en los ensayos se usaron únicamente diámetros de $10$, $12$ y $14$ mm, se supone que $d_j$ puede tomar cualquier valor real en el intervalo $[10,14]$ mm. Esta es una decisión de modelación que permite plantear el problema como un problema continuo de programación no lineal.
+
+    \item \textbf{Tratamiento del número de boquillas por enumeración.}  
+    El número de boquillas $n$ solo puede tomar los valores $1$ o $2$. Para mantener el problema dentro de la optimización continua, $n$ no se incluye como variable de decisión: se resuelve un problema independiente para cada valor de $n$ y luego se comparan los óptimos obtenidos.
+
+    \item \textbf{Ausencia de restricciones de igualdad.}  
+    No se impone ninguna condición de igualdad sobre las variables de decisión, pues ninguna condición física o experimental obliga a que $\alpha$, $d_j$ o $N_{sod}$ tomen un valor exacto. Las únicas restricciones son las cotas lineales de la Sección 7.
+
+    \item \textbf{Densidad y gravedad constantes.}  
+    En la definición física de la eficiencia hidráulica se toman
+    \[
+    \rho\approx 1000\ \text{kg/m}^3,
+    \qquad
+    g\approx 9.81\ \text{m/s}^2.
+    \]
+    Estas cantidades solo intervienen en la definición de $\eta_h$ y no en la función objetivo empírica que se optimiza.
+\end{enumerate}
+
+Bajo estos supuestos, el modelo (8) representa el problema de maximizar la eficiencia hidráulica predicha por el metamodelo dentro de la región experimentalmente válida.

@@ -1,0 +1,161 @@
+\subsection{Contexto}
+
+Las centrales pico-hidroeléctricas, con potencias inferiores a unos 5~kW, son una alternativa de bajo costo para llevar electricidad a comunidades rurales sin acceso a la red eléctrica, aprovechando pequeñas caídas de agua. En Colombia, este tipo de soluciones es pertinente para las Zonas No Interconectadas (ZNI). En este rango de potencia se usan con frecuencia turbinas de impulso tipo Pelton y Turgo, en las que un chorro de agua a alta velocidad, producido por una boquilla, golpea los álabes de un rodete y lo hace girar.
+
+Lakdawala et al.\ (2025) compararon experimentalmente ambos tipos de rodete, de eje vertical, con álabes impresos en 3D en ácido poliláctico (PLA) y un diámetro primitivo de 100~mm. Todos los ensayos se realizaron con una \emph{cabeza constante de 10~m}: el agua llegaba a la boquilla con la misma energía que tendría si cayera libremente desde 10~m de altura. En el laboratorio esta condición se obtiene con una bomba, y la presión se mantiene fija con manómetros instalados en la tubería. Mantener la cabeza constante garantiza que las diferencias de eficiencia entre ensayos se deban a la configuración de la boquilla y no a cambios en la energía del agua.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Imágenes/figura2.png}
+    \caption{Diagrama esquemático de la configuración experimental. Tomado de Lakdawala et al.\ (2025, Figura~2, p.~1395).}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Imágenes/figura3.png}
+    \caption{Diseño y fabricación de rotores de turbinas Turgo y Pelton con álabes impresos en 3D. Tomado de Lakdawala et al.\ (2025, Figura~3, p.~1396).}
+\end{figure}
+
+Los autores realizaron 80 ensayos combinando los dos tipos de rodete (Pelton y Turgo), el uso de una o dos boquillas y distintos valores de los tres factores numéricos (ángulo de la boquilla, diámetro de la boquilla y distancia boquilla--álabe). Los resultados están publicados en la Tabla~6 del artículo (pp.~1403--1404). En esos datos, el rodete Turgo alcanzó las mayores eficiencias, con valores de hasta $0.7165$, frente a un máximo de $0.6925$ del rodete Pelton; además, los propios autores concluyen que el Turgo es el rodete más eficiente de los dos y es el que eligen para su optimización. Por estas razones, este trabajo se centra en el rodete Turgo.
+
+\subsection{Problema}
+
+El desempeño de una turbina de impulso depende fuertemente de cómo el chorro incide sobre los álabes: del ángulo de la boquilla, del diámetro del chorro y de la distancia entre la boquilla y el álabe (Figura~\ref{fig:esquema}). Una mala configuración desperdicia parte de la energía del agua. El problema consiste en determinar la configuración de la boquilla que maximiza la eficiencia hidráulica de un rodete Turgo dentro de los rangos ensayados experimentalmente.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>={Stealth}]
+  \def\ang{9}   % desviación dibujada (exagerada)
+  \def\L{6.2}   % longitud del chorro
+  % boquilla
+  \fill[gray!35,draw=black] (-2.2,-0.75)--(0,-0.22)--(0,0.22)--(-2.2,0.75)--cycle;
+  \node at (-1.25,0) {\small Boquilla};
+  % dirección normal
+  \draw[dashed,gray!70!black] (0,0)--(6.8,0);
+  \node[below,align=center] at (1.7,-0.02) {\scriptsize dirección normal\\[-3pt]\scriptsize ($\alpha=90^\circ$)};
+  % chorro
+  \begin{scope}[rotate=\ang]
+    \fill[cyan!25] (0,-0.22) rectangle (\L,0.22);
+    \draw[cyan!60!black,thick] (0,-0.22)--(\L,-0.22);
+    \draw[cyan!60!black,thick] (0,0.22)--(\L,0.22);
+    \draw[->,cyan!60!black,thick] (0.5,0)--(2.0,0);
+    \coordinate (imp) at (\L,0);
+  \end{scope}
+  % rodete (arco) y álabes
+  \coordinate (C) at ($(imp)+(3.0,0)$);
+  \draw[gray,thick] ($(C)+(150:3.0)$) arc[start angle=150,end angle=210,radius=3.0];
+  \foreach \t in {162,180,198}{
+    \begin{scope}[shift={($(C)+(\t:2.75)$)},rotate=\t-180]
+      \fill[gray!25] (0,0.42) arc[start angle=90,end angle=-90,radius=0.42] -- (0,-0.3) arc[start angle=-90,end angle=90,radius=0.3] -- cycle;
+      \draw[very thick] (0,0.42) arc[start angle=90,end angle=-90,radius=0.42];
+    \end{scope}}
+  \node[align=left,right] at ($(C)+(-1.9,1.6)$) {\small álabes del rodete};
+  % ángulo
+  \draw[thick] (4.2,0) arc[start angle=0,end angle=\ang,radius=4.2];
+  \draw[gray] (4.19,0.33)--(4.75,-0.4);
+  \node[right] at (4.7,-0.45) {\small $\alpha-90^\circ$};
+  % d_j
+  \draw[<->] (0.15,-0.2)--(0.15,0.2);
+  \node[above] at (0.15,0.3) {\small $d_j$};
+  % N_sod
+  \draw[gray,thin] (0,-0.3)--(0,-1.35);
+  \draw[gray,thin] ($(imp)+(0,-0.3)$)--(imp |- 0,-1.35);
+  \draw[<->] (0,-1.2)--(imp |- 0,-1.2);
+  \node[below] at ($(0,-1.2)!0.5!(imp |- 0,-1.2)$) {\small $N_{sod}$: distancia boquilla--álabe};
+\end{tikzpicture}
+\caption{Esquema (vista superior, sin escala) de las tres variables de diseño. El ángulo de desviación está exagerado para hacerlo visible; en los ensayos, $\alpha$ varió entre $90^\circ$ y $95^\circ$. Elaboración propia con base en la Figura~5 de Lakdawala et al.\ (2025, p.~1398).}
+\label{fig:esquema}
+\end{figure}
+
+\subsection{Importancia}
+
+En una central pico-hidroeléctrica, el caudal y la cabeza disponibles los impone el sitio: no se puede conseguir más agua ni más altura. La única forma de obtener más energía es aprovechar mejor la que ya llega a la turbina. Por eso, cada punto porcentual de eficiencia se traduce directamente en energía útil adicional para la comunidad, sin costos adicionales de obra.
+
+\subsection{Decisiones}\label{subsec:decisiones}
+
+Se deben decidir tres variables, dentro de los rangos del diseño experimental de los autores (Tabla~5 de Lakdawala et al., 2025, p.~1402): el ángulo de incidencia de la boquilla $\alpha$, entre $90^\circ$ (incidencia normal) y $95^\circ$; el diámetro de la boquilla $d_j$, entre 10 y 14~mm; y la distancia boquilla--álabe $N_{sod}$, entre 40 y 60~mm. El número de boquillas $n \in \{1,2\}$ es una variable discreta. Para mantener el problema en el marco de la optimización continua, se resuelve un problema independiente para cada valor de $n$ y se comparan los óptimos. 
+
+Si $x=(\alpha,d_j,N_{sod})$ denota las tres variables continuas y $X$ el conjunto de sus valores admisibles, y $\eta(x,n)$ la eficiencia hidráulica obtenida con la configuración $x$ y $n$ boquillas, entonces
+
+\begin{equation*}
+\max_{x\in X,\; n\in\{1,2\}} \eta(x,n) \;=\; \max\Big\{\max_{x\in X} \eta(x,1),\;\; \max_{x\in X} \eta(x,2)\Big\}.
+\end{equation*}
+
+
+
+\subsection{Qué se optimiza}
+
+Se pretende maximizar la eficiencia hidráulica del rodete, que Lakdawala et al.\ (2025) definen como
+\begin{equation}
+\eta_h \;=\; \frac{P_d}{P_h} \;=\; \frac{T_d\,\omega}{\rho\, g\, Q\, H},
+\label{eq:eta}
+\end{equation}
+donde
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{} c l l @{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{Unidad} \\
+\midrule
+$P_d$ & Potencia mecánica desarrollada en el eje & W \\
+$P_h$ & Potencia hidráulica que aporta el agua & W \\
+$T_d$ & Torque desarrollado en el eje del rodete & N$\cdot$m \\
+$\omega$ & Velocidad angular del rodete & rad/s \\
+$\rho$ & Densidad del agua ($\approx 1000$) & kg/m$^3$ \\
+$g$ & Aceleración de la gravedad ($\approx 9.81$) & m/s$^2$ \\
+$Q$ & Caudal que pasa por las boquillas & m$^3$/s \\
+$H$ & Cabeza disponible ($= 10$ en los ensayos) & m \\
+$\eta_h$ & Eficiencia hidráulica & adimensional (entre 0 y 1) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.5cm}
+
+El denominador, $\rho g Q H$, es la energía por segundo que trae el agua: equivale a que cada segundo caigan $Q$ metros cúbicos de agua desde una altura $H$. El numerador, $T_d\,\omega$, es la energía por segundo que entrega el eje al girar. La diferencia entre ambos se pierde en salpicaduras, en la dispersión del chorro y en fricción. Así, $\eta_h = 0.70$ significa que el 70\,\% de la potencia del agua se convierte en potencia útil en el eje.
+
+La expresión~\eqref{eq:eta} sirve para \emph{medir} la eficiencia de una corrida a partir de $T_d$, $\omega$ y $Q$, pero no muestra cómo depende $\eta_h$ de las variables de decisión $\alpha$, $d_j$ y $N_{sod}$. Esa dependencia pasa por el flujo del agua dentro de los álabes, que es tridimensional y no estacionario, y cuyo análisis detallado requiere simulación numérica (Santolin et al., 2009; Xiao et al., 2014; citados por Lakdawala et al., 2025). Por eso, en lugar de un modelo físico, los autores ajustaron a sus datos experimentales un modelo empírico de superficie de respuesta. Este modelo, que ellos llaman \emph{metamodelo} o modelo sustituto, aproxima $\eta_h$ directamente en función de las variables de decisión, y es el que se usa como función objetivo en este trabajo.
+
+Los modelos ajustados por los autores para el rodete Turgo son las ecuaciones~8 y~9 de Lakdawala et al.\ (2025, p.~1407). Los autores las expresan en \emph{variables codificadas}: versiones reescaladas de las variables de decisión, sin unidades, que valen $-1$ en el extremo inferior del rango ensayado, $0$ en el centro y $+1$ en el extremo superior,
+\begin{equation}
+z_1=\frac{\alpha-92.5}{2.5},\qquad
+z_2=\frac{d_j-12}{2},\qquad
+z_3=\frac{N_{sod}-50}{10}.
+\label{eq:codificacion}
+\end{equation}
+En la primera entrega estas ecuaciones se escribieron directamente con $\alpha$, $d_j$ y $N_{sod}$. La Sección~\ref{subsec:codificadas} muestra por qué deben leerse en variables codificadas y qué consecuencias tiene esto para el modelo.
+
+\medskip
+\noindent Rodete Turgo con una boquilla:
+\begin{equation}
+\begin{aligned}
+\eta_h = {} & 0.646587 - 0.020450\,z_1 - 0.006575\,z_2 \\
+& - 0.013190\,z_3 - 0.003719\,z_1 z_2 \\
+& - 0.001906\,z_1 z_3 - 0.001969\,z_2 z_3 \\
+& + 0.011317\,z_1^2 - 0.002808\,z_2^2 + 0.004367\,z_3^2
+\end{aligned}
+\label{eq:eta1}
+\end{equation}
+
+\noindent Rodete Turgo con dos boquillas:
+\begin{equation}
+\begin{aligned}
+\eta_h = {} & 0.668212 - 0.022850\,z_1 - 0.009425\,z_2 \\
+& - 0.012910\,z_3 - 0.003719\,z_1 z_2 \\
+& - 0.001906\,z_1 z_3 - 0.001969\,z_2 z_3 \\
+& + 0.011317\,z_1^2 - 0.002808\,z_2^2 + 0.004367\,z_3^2
+\end{aligned}
+\label{eq:eta2}
+\end{equation}
+
+Para cada número de boquillas, el problema consiste en maximizar la eficiencia correspondiente dentro de los rangos ensayados:
+\begin{equation}
+\max_{\alpha,\, d_j,\, N_{sod}}\; \eta_h(z_1, z_2, z_3)
+\quad \text{sujeto a} \quad
+90 \le \alpha \le 95,\quad
+10 \le d_j \le 14,\quad
+40 \le N_{sod} \le 60.
+\label{eq:problema}
+\end{equation}
+donde $z_1$, $z_2$ y $z_3$ se obtienen de $\alpha$, $d_j$ y $N_{sod}$ mediante~\eqref{eq:codificacion}. La función objetivo es no lineal porque contiene términos cuadráticos ($z_1^2$, $z_2^2$, $z_3^2$) y productos entre variables ($z_1 z_2$, $z_1 z_3$, $z_2 z_3$). Como cada $z_i$ es una función lineal de una sola variable de decisión, la función objetivo también es cuadrática en $\alpha$, $d_j$ y $N_{sod}$.

@@ -1,0 +1,47 @@
+% =====================================================================
+% Sección 7. Supuestos de modelación
+% El encabezado \section y la etiqueta sec:supuestos están en main.tex
+% =====================================================================
+El modelo y el análisis de este documento se apoyan en los siguientes
+supuestos.
+
+\begin{enumerate}
+  \item \textbf{La función objetivo es un modelo empírico.} Se maximiza el
+  modelo cuadrático de superficie de respuesta ajustado por Lakdawala et
+  al.\ (2025), no la eficiencia física de la turbina. El óptimo que se obtenga
+  es el óptimo de ese modelo.
+
+  \item \textbf{El modelo solo es válido dentro de los rangos ensayados.} Por
+  eso las cotas $90^\circ\le\alpha\le 95^\circ$, $10\le d_j\le 14$~mm y
+  $40\le N_{sod}\le 60$~mm hacen parte del problema, y no se extrapola fuera de
+  ellas.
+
+  \item \textbf{Las ecuaciones se leen en variables codificadas.} Se usan los
+  coeficientes de las ecuaciones 8 y 9 tal como se publicaron, con seis
+  decimales, evaluados en las variables codificadas
+  (Sección~\ref{subsec:codificadas}). La diferencia encontrada en la
+  corrida~15 de la Tabla~6 del artículo se atribuye a una inconsistencia de
+  esa tabla.
+
+  \item \textbf{Los coeficientes son fijos.} Los coeficientes $\beta$ son
+  estimaciones estadísticas, pero se toman como valores exactos: se ignora su
+  incertidumbre.
+
+  \item \textbf{El diámetro de la boquilla se trata como una variable
+  continua}, aunque en los ensayos solo se usaron boquillas de 10, 12 y 14~mm.
+  Un diámetro óptimo intermedio debe entenderse como una predicción del
+  modelo.
+
+  \item \textbf{El número de boquillas se trata por enumeración y el rodete es
+  fijo.} Se resuelve un problema continuo para una boquilla y otro para dos, y
+  solo se considera el rodete Turgo.
+
+  \item \textbf{La cabeza es constante.} Todos los ensayos se hicieron con una
+  cabeza de 10~m, de modo que los resultados corresponden a esa condición de
+  operación.
+
+  \item \textbf{Supuestos de los autores sobre la eficiencia.} Al calcular la
+  eficiencia hidráulica, los autores suponen que las eficiencias volumétrica y
+  mecánica son aproximadamente iguales a uno (Lakdawala et al., 2025,
+  p.~1399).
+\end{enumerate}

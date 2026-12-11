@@ -1,0 +1,72 @@
+\documentclass[12pt]{article}
+%\documentclass[oneside,openany]{book}
+
+\input{Config/preambulo}
+
+\begin{document}
+
+\input{Config/portada_capitulo}
+\input{Config/portada}
+
+\newpage
+
+% Tabla de contenidos
+\renewcommand{\contentsname}{Tabla de contenido}
+\tableofcontents
+\newpage
+
+\input{Secciones/0.Glosario}
+
+\newpage
+
+%======================================================
+% CONTEXTO (se conserva de la primera entrega)
+%======================================================
+
+\section{Descripción del problema}\label{sec:descripcion}
+
+\input{Secciones/1.Descripción}
+
+\section{Revisión de literatura}\label{sec:revision}
+
+\input{Secciones/2.Revisión}
+
+%======================================================
+% SEGUNDA ENTREGA
+%======================================================
+
+% --- Punto 2.1 de las directrices ---
+\section{Revisión y ajuste de la formulación matemática}\label{sec:reformulacion}
+
+\input{Secciones/3.Reformulacion}
+
+% --- Punto 2.2 de las directrices ---
+\section{Análisis de las condiciones de optimalidad KKT}\label{sec:kkt}
+
+\input{Secciones/4.KKT}
+
+% --- Punto 2.3 de las directrices ---
+\section{Selección y justificación de algoritmos de NLP}\label{sec:algoritmos}
+
+\input{Secciones/5.Algoritmos}
+
+% --- Estrategia de solución para la tercera entrega ---
+\section{Estrategia de solución propuesta para la tercera entrega}\label{sec:estrategia}
+
+\input{Secciones/6.Estrategia}
+
+% --- Supuestos de modelación ---
+\section{Supuestos de modelación}\label{sec:supuestos}
+
+\input{Secciones/7.Supuestos}
+
+%======================================================
+% REFERENCIAS
+%======================================================
+
+\clearpage
+\section{Referencias bibliográficas}
+
+\input{Secciones/8.Referencias}
+
+\end{document}

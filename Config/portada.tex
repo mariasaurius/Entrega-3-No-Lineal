@@ -1,0 +1,83 @@
+\newgeometry{left=4.6cm, right=2.2cm, top=2.2cm, bottom=2.2cm}
+
+\begin{titlepage}
+\raggedright
+\setlength{\parindent}{0pt}
+
+%------------------------------------------------
+% Barra lateral
+%------------------------------------------------
+\begin{tikzpicture}[remember picture,overlay]
+    \fill[rojoUN]
+    (current page.north west)
+    rectangle
+    ([xshift=3.2cm]current page.south west);
+\end{tikzpicture}
+
+%------------------------------------------------
+% Encabezado
+%------------------------------------------------
+\includegraphics[width=0.6\textwidth]{Imágenes/logo_unal.png}
+
+\vspace{0.8cm}
+
+{\AncizarSansMedium\Large Departamento de Matemáticas}
+
+\vspace{0.3cm}
+
+{\color{verdeUN}\rule{3cm}{1.4pt}}
+
+\vspace{1cm}
+
+%------------------------------------------------
+% Título
+%------------------------------------------------
+{\AncizarSansSemiBold\fontsize{22}{27}\selectfont
+\color{rojoUN}
+Optimización no lineal de la eficiencia hidráulica de una turbina
+Turgo \mbox{pico-hidro} a partir de un modelo de superficie de respuesta\par}
+
+\vspace{0.45cm}
+
+{\color{verdeUN}\rule{3cm}{1.4pt}}
+
+\vspace{0.7cm}
+
+{\AncizarSansMedium\fontsize{20}{24}\selectfont
+Programación No Lineal\par}
+
+\vspace{0.3cm}
+
+{\AncizarSansLight\fontsize{15}{19}\selectfont
+Segunda entrega\par}
+
+\vspace{1.0cm}
+
+%------------------------------------------------
+% Autor
+%------------------------------------------------
+{\AncizarSansMedium\Large
+María Paula Ardila Otero\par}
+
+\vspace{1.5cm}
+
+{\AncizarSansLightItalic\normalsize\color{rojoUN} Profesor\par}
+
+\vspace{0.2cm}
+
+{\AncizarSansRegular\Large
+Diego Alejandro Muñoz Durango\par}
+
+\vfill
+
+%------------------------------------------------
+% Pie
+%------------------------------------------------
+{\color{verdeUN}\rule{3cm}{1.4pt}}
+
+{\AncizarSansLightItalic\large
+\today\par}
+
+\end{titlepage}
+
+\restoregeometry

@@ -1,0 +1,57 @@
+Las variables de decisión son las cantidades que quien diseña la turbina puede elegir y de las cuales depende la eficiencia que se quiere maximizar. La Tabla~\ref{tab:variables} las resume.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}p{3.4cm} c c X @{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{Unidad} & \textbf{Dominio} & \textbf{Interpretación en el problema} \\
+\midrule
+$\alpha$ & Ángulo de la boquilla (ángulo de incidencia del chorro) & grados ($^\circ$) & $[90,\,95]$ & Inclinación con la que el chorro golpea el álabe. $\alpha=90^\circ$ es la incidencia normal; valores mayores desvían el chorro. \\
+$d_j$ & Diámetro de la boquilla (diámetro del chorro) & mm & $[10,\,14]$ & Grosor del chorro que sale de la boquilla. Un mayor diámetro deja pasar más caudal. \\
+$N_{sod}$ & Distancia boquilla--álabe & mm & $[40,\,60]$ & Distancia que recorre el chorro desde la punta de la boquilla hasta el punto donde golpea el álabe. \\
+\bottomrule
+\end{tabularx}
+\caption{Variables de decisión del problema. Los rangos corresponden al diseño experimental de Lakdawala et al.\ (2025, Tabla~5).}
+\label{tab:variables}
+\end{table}
+
+\subsection{Descripción de cada variable}
+
+\paragraph{Ángulo de la boquilla, $\alpha$.} Es el ángulo con el que el chorro incide sobre el álabe. En los ensayos se midió con un transportador: $\alpha = 90^\circ$ corresponde a la incidencia normal, es decir, el chorro perpendicular al eje radial del álabe, y los ensayos incluyeron desviaciones de $2.5^\circ$ y $5^\circ$ respecto a esa posición (Figura~\ref{fig:esquema}). Elegir $\alpha$ equivale a decidir cuánto inclinar la boquilla.
+
+\paragraph{Diámetro de la boquilla, $d_j$.} Es el diámetro del orificio por el que sale el agua, que coincide con el diámetro del chorro. En los ensayos se usaron placas intercambiables con orificios de 10, 12 y 14~mm. Elegir $d_j$ equivale a decidir qué tan grueso es el chorro.
+
+\paragraph{Distancia boquilla--álabe, $N_{sod}$.} Es la distancia entre la punta de la boquilla y el punto del álabe donde golpea el chorro. Al recorrer esa distancia, el chorro se expande y pierde parte de su energía, razón por la cual los autores la incluyeron como factor. Elegir $N_{sod}$ equivale a decidir qué tan cerca del rodete se ubica la boquilla.
+
+\subsection{Vector de decisión y cotas}
+
+Las tres variables se agrupan en el vector de decisión
+\begin{equation*}
+x = \begin{pmatrix} \alpha \\ d_j \\ N_{sod} \end{pmatrix} \in \mathbb{R}^3,
+\end{equation*}
+cuyas componentes deben cumplir las cotas $l_i \le x_i \le u_i$, con
+\begin{equation*}
+l = \begin{pmatrix} 90 \\ 10 \\ 40 \end{pmatrix}, \qquad
+u = \begin{pmatrix} 95 \\ 14 \\ 60 \end{pmatrix},
+\qquad\text{es decir,}\qquad
+\begin{aligned}
+90 &\le \alpha \le 95,\\
+10 &\le d_j \le 14,\\
+40 &\le N_{sod} \le 60.
+\end{aligned}
+\end{equation*}
+Las cotas no provienen de una limitación física de la turbina, sino de los rangos ensayados: fuera de ellos no hay datos, y el modelo de los autores no es confiable.
+
+Las tres variables son continuas: pueden tomar cualquier valor real dentro de sus intervalos. En el caso de $d_j$, esto es un supuesto de modelación, pues en los ensayos solo se usaron tres diámetros (10, 12 y 14~mm); se supone que es posible fabricar boquillas de diámetros intermedios y que el modelo es válido para ellos.
+
+\subsection{Cantidades que no son variables de decisión}
+
+Para delimitar el problema, conviene precisar qué cantidades no se toman como variables de decisión y por qué:
+\begin{itemize}
+\item \textbf{Número de boquillas $n\in\{1,2\}$.} Es una decisión del diseñador, pero es discreta. Como se explicó en la Sección~1, no se incluye en el vector $x$: se resuelve un problema para cada valor de $n$ y se comparan los resultados.
+\item \textbf{Tipo de rodete.} Se fijó en Turgo antes de plantear el problema, por ser el de mayor eficiencia en los datos.
+\item \textbf{Cabeza, diámetro primitivo y geometría del rodete.} Se mantuvieron fijos en los ensayos, de modo que el modelo no describe su efecto. Se tratan como parámetros (Sección~5).
+\item \textbf{Caudal, torque y velocidad angular.} No se eligen: son el resultado de operar la turbina con una configuración dada, y se usan para medir la eficiencia mediante~\eqref{eq:eta}.
+\end{itemize}

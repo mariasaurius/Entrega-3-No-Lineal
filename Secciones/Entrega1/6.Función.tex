@@ -1,0 +1,44 @@
+\subsection{Definición}
+
+El objetivo del problema es obtener la mayor eficiencia hidráulica posible del rodete Turgo. Por lo tanto, para cada número de boquillas $n\in\{1,2\}$, la función objetivo es el modelo de eficiencia correspondiente, expresado en función del vector de decisión $x=(\alpha,\,d_j,\,N_{sod})^\top$:
+\begin{equation}
+\begin{aligned}
+f_n(x) = {} & \beta_0^{(n)} + \beta_1^{(n)}\,\alpha + \beta_2^{(n)}\,d_j + \beta_3^{(n)}\,N_{sod}
++ \beta_{12}\,\alpha\,d_j + \beta_{13}\,\alpha\,N_{sod} + \beta_{23}\,d_j\,N_{sod} \\
+& + \beta_{11}\,\alpha^2 + \beta_{22}\,d_j^2 + \beta_{33}\,N_{sod}^2,
+\end{aligned}
+\label{eq:objetivo}
+\end{equation}
+donde los coeficientes son los de la Tabla~\ref{tab:coeficientes}. El superíndice $(n)$ indica que el término constante y los coeficientes lineales dependen del número de boquillas, mientras que los demás coeficientes son comunes a los dos modelos. Con los valores numéricos, $f_1$ coincide con~\eqref{eq:eta1} y $f_2$ con~\eqref{eq:eta2}.
+
+El problema consiste en
+\begin{equation*}
+\max_{x}\; f_n(x), \qquad n\in\{1,2\},
+\end{equation*}
+sujeto a las restricciones de la Sección~7. De forma equivalente, para usar la forma de minimización,
+\begin{equation*}
+\min_{x}\; -f_n(x).
+\end{equation*}
+
+\subsection{Qué representa cada término}
+
+La función objetivo da la eficiencia hidráulica predicha por el modelo para una configuración $(\alpha,\,d_j,\,N_{sod})$ de la boquilla, es decir, la fracción de la potencia del agua que se convierte en potencia en el eje. Sus términos se pueden agrupar así:
+\begin{itemize}
+\item \textbf{Término constante} ($\beta_0^{(n)}$): nivel base de eficiencia del modelo. Es mayor con dos boquillas ($0.668212$) que con una ($0.646587$), lo que refleja que en los ensayos el rodete Turgo fue más eficiente con dos boquillas.
+\item \textbf{Términos lineales} ($\beta_1^{(n)}\alpha$, $\beta_2^{(n)}d_j$, $\beta_3^{(n)}N_{sod}$): representan el efecto individual de cada variable. Los tres coeficientes son negativos en ambos modelos; según los autores, esto indica que aumentar el ángulo de la boquilla o la distancia boquilla--álabe tiende a reducir la eficiencia del rodete Turgo, y que el diámetro de la boquilla también tiene un efecto negativo, aunque menor (Lakdawala et al., 2025, p.~1406--1407).
+\item \textbf{Términos de interacción} ($\beta_{12}\alpha d_j$, $\beta_{13}\alpha N_{sod}$, $\beta_{23}d_jN_{sod}$): representan que el efecto de una variable depende del valor de otra. Por ejemplo, el término $\alpha\,d_j$ hace que el efecto de cambiar el ángulo no sea el mismo para un chorro delgado que para uno grueso.
+\item \textbf{Términos cuadráticos} ($\beta_{11}\alpha^2$, $\beta_{22}d_j^2$, $\beta_{33}N_{sod}^2$): representan la curvatura, es decir, que el efecto de una variable no es proporcional a su cambio. Sus signos determinan la forma de la superficie de eficiencia y, como se mostró en la Sección~3, hacen que el problema sea no convexo.
+\end{itemize}
+Los términos de interacción y los cuadráticos son los que hacen que la función objetivo sea no lineal.
+
+\subsection{Por qué es adecuada}
+
+Esta función objetivo es adecuada para representar el objetivo del problema por las siguientes razones:
+\begin{enumerate}
+\item \textbf{Mide directamente lo que se quiere optimizar.} Su valor es la eficiencia hidráulica del rodete, de modo que maximizarla corresponde exactamente al objetivo de aprovechar al máximo la energía del agua.
+\item \textbf{Depende explícitamente de las variables de decisión.} A diferencia de la definición física~\eqref{eq:eta}, que requiere medir el torque, la velocidad y el caudal, el modelo expresa la eficiencia directamente en función de $\alpha$, $d_j$ y $N_{sod}$.
+\item \textbf{Está respaldada por los datos.} Según los autores, el modelo cuadrático tiene un coeficiente de determinación ajustado de $0.9532$ y una falta de ajuste no significativa (valor $p = 0.5454$), lo que indica que describe bien los datos experimentales (Lakdawala et al., 2025, Tabla~7 y Apéndice~A3).
+\item \textbf{Es suave.} Al ser un polinomio, es continua y tiene derivadas de todos los órdenes, lo que permite calcular su gradiente y su Hessiana y aplicar las condiciones de optimalidad y los métodos del curso.
+\end{enumerate}
+
+Su principal limitación es que es un modelo empírico: solo es confiable dentro de los rangos ensayados, y fuera de ellos no tiene respaldo experimental. Por eso las cotas de las variables son parte esencial del problema.

@@ -1,0 +1,66 @@
+% =====================================================================
+% Sección 6. Estrategia de solución propuesta para la tercera entrega
+% El encabezado \section y la etiqueta sec:estrategia están en main.tex
+% =====================================================================
+Esta sección reúne los resultados de las Secciones~\ref{sec:kkt}
+y~\ref{sec:algoritmos} en un plan de trabajo para la tercera entrega, en la
+que se implementarán los algoritmos y se obtendrá la solución numérica. El
+plan se aplica por separado a los dos problemas, $n=1$ y $n=2$.
+
+\paragraph{Funciones básicas.}
+Programar $f_n$ en la forma~\eqref{eq:fn_qp}, su gradiente
+$\nabla f_n(z)=Gz+c^{(n)}$, una función que verifique las condiciones
+KKT~\eqref{eq:kkt_est}--\eqref{eq:kkt_comp} en un punto, calculando los
+multiplicadores con las ecuaciones de estacionariedad, y el cambio a
+unidades físicas~\eqref{eq:Tinv}. El gradiente se comprobará contra
+diferenciación automática.
+
+\paragraph{Método de referencia.}
+Recorrer las 27 combinaciones de cotas activas, resolver en cada una el
+sistema~\eqref{eq:sistema_F} y conservar los puntos cuyos
+multiplicadores son no negativos. El resultado es la lista completa de
+puntos KKT. Cada punto se clasifica con las condiciones suficientes de segundo
+orden (Sección~\ref{subsec:segundo_orden}). La solución global es la solución local con menor
+valor de $f_n$.
+
+\paragraph{Algoritmo principal.}
+Implementar el método SQP con búsqueda lineal: subproblemas con
+cotas~\eqref{eq:sqp_cotas} y matriz $B_k$ definida positiva, actualizada con la
+fórmula BFGS, que se omite en los pasos en que no se cumple la condición de
+curvatura; solución de cada subproblema convexo con el método
+de conjunto activo; y búsqueda lineal con la condición de decrecimiento
+suficiente sobre $f_n$. El método se detendrá cuando el paso $p_k$ sea menor
+que una tolerancia. El método se ejecutará
+desde varios puntos iniciales: el centro del cubo, $z=0$; los ocho vértices del cubo; y un
+conjunto de puntos elegidos al azar en $\Omega$. En cada ejecución se
+registrarán el punto final, el valor de $f_n$, los multiplicadores, el número
+de iteraciones y el número de evaluaciones de la función. Como contraste, los
+resultados se compararán con los de una implementación disponible de SQP.
+
+\paragraph{Verificación de cada punto obtenido.}
+Para cada punto final se comprobará: (a) que cumple las condiciones
+KKT~\eqref{eq:kkt_est}--\eqref{eq:kkt_comp}, con una tolerancia; (b) si es una solución local, con las condiciones suficientes de segundo
+orden; y (c) que coincide con uno de los puntos de la
+lista de referencia del método de enumeración.
+
+\paragraph{Solución del problema original.}
+Elegir el número de boquillas $n^*$ con la mayor eficiencia máxima, convertir
+la solución a unidades físicas con $x^*=T^{-1}(z^*)$ y reportar la eficiencia
+$\eta^*$, la configuración $(\alpha^*,d_j^*,N_{sod}^*)$, las cotas activas y sus
+multiplicadores.
+
+\paragraph{Análisis de resultados.}
+Comparar la solución con la configuración reportada por Lakdawala et
+al.\ (2025, Tabla~8, p.~1409) y con los datos experimentales de su Tabla~6;
+analizar cuántas soluciones locales existen y a cuál converge el algoritmo
+desde cada punto inicial; y discutir el efecto de los supuestos de la
+Sección~\ref{sec:supuestos}, en particular el de tratar el diámetro como una
+variable continua.
+
+\paragraph{Criterio de éxito.}
+La estrategia se considerará satisfactoria si todas las ejecuciones del
+algoritmo principal terminan en puntos de la lista de referencia y si la mejor
+de ellas coincide con la solución global certificada por la enumeración. Una
+discrepancia entre los dos métodos indicaría un error de implementación o una
+convergencia a un punto KKT que no es solución local, y tendría que
+explicarse.
