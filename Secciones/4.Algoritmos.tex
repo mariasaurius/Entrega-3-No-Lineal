@@ -1,713 +1,386 @@
 % =====================================================================
 % Sección 4. Descripción del algoritmo de optimización
 % (punto 2.2 de las directrices de la tercera entrega)
-% Este archivo viene de la segunda entrega (selección de algoritmos).
-% Lo nuevo de la tercera entrega está en 4.Detalle.tex.
+% Describe solo los métodos que se usan. La comparación con los métodos
+% descartados (sin restricciones, conjunto activo puro, punto interior)
+% está en la segunda entrega y en el historial de git (commit ea43977).
 % El encabezado \section y la etiqueta sec:algoritmos están en main.tex
 % =====================================================================
-En esta sección se analizan los algoritmos de programación no lineal que
-podrían usarse para resolver el problema~\eqref{eq:Pmin}. Primero se resumen
-las propiedades del problema que orientan la selección. Después, para cada
-algoritmo se responde a las cinco preguntas de las directrices: por qué podría
-ser apropiado, qué condiciones requiere, qué información necesita, qué
-ventajas y limitaciones tiene, y qué dificultades podrían presentarse. 
-% ---------------------------------------------------------------------
-\subsection{Propiedades del problema que orientan la selección}
-\label{subsec:propiedades}
+El problema~\eqref{eq:Pmin} se resuelve con dos algoritmos que cumplen papeles
+distintos, elegidos en la segunda entrega a partir de las propiedades de la
+Tabla~\ref{tab:resumen_kkt}.
+\begin{itemize}[nosep]
+  \item \textbf{Algoritmo principal: programación cuadrática secuencial (SQP)}
+  con búsqueda lineal y actualización BFGS, ejecutado desde varios puntos
+  iniciales (Sección~\ref{subsec:sqp}). Es el método general del curso para
+  problemas con restricciones de desigualdad y no necesita convexidad, pero es
+  local: converge a un punto KKT que depende del punto inicial.
+  \item \textbf{Método de referencia: enumeración de conjuntos activos} con
+  solución directa del sistema KKT (Sección~\ref{subsec:enumeracion}). Calcula
+  todos los puntos KKT y certifica cuál es el óptimo global, algo que ningún
+  método iterativo garantiza en un problema no convexo. Solo es posible porque
+  el problema es cuadrático y muy pequeño.
+\end{itemize}
+Además, los resultados del SQP propio se contrastan con una implementación de
+biblioteca del mismo tipo de método, SLSQP (Sección~\ref{subsec:slsqp}).
 
-\paragraph{El problema es un programa cuadrático.}
-Un problema de optimización con función objetivo cuadrática y restricciones
-lineales se llama \emph{programa cuadrático}, y su forma general es
-\begin{equation}\label{eq:qp_general}
-  \min_{z}\ q(z)=\tfrac12\,z^\top G\,z+c^\top z
-  \qquad\text{sujeto a}\qquad
-  a_i^\top z=b_i,\ i\in\mathcal{E},\qquad a_i^\top z\ge b_i,\ i\in\mathcal{I},
-\end{equation}
-con $G$ simétrica. El problema~\eqref{eq:Pmin} tiene esta forma. En efecto, al
-desarrollar $\tfrac12 z^\top G z$ con la matriz $G$ de~\eqref{eq:G} se obtienen
-los términos de segundo grado de $f_n$: por ejemplo,
-$\tfrac12 G_{11}z_1^2=\tfrac12(-2\beta_{11})z_1^2=-\beta_{11}z_1^2$ y
-$\tfrac12(G_{12}+G_{21})z_1z_2=-\beta_{12}z_1z_2$. Así,
+Los dos algoritmos usan el problema escrito como programa cuadrático. Con la
+matriz $G$ de~\eqref{eq:G},
 \begin{equation}\label{eq:fn_qp}
   f_n(z)=\tfrac12\,z^\top G\,z+c^{(n)\top}z-\beta_0^{(n)},
   \qquad
-  c^{(n)}=\begin{pmatrix}-\beta_1^{(n)}\\[2pt]-\beta_2^{(n)}\\[2pt]-\beta_3^{(n)}\end{pmatrix},
+  \nabla f_n(z)=Gz+c^{(n)},
+  \qquad
+  c^{(n)}=-\big(\beta_1^{(n)},\beta_2^{(n)},\beta_3^{(n)}\big)^\top,
 \end{equation}
 es decir, $c^{(1)}=(0.020450,\,0.006575,\,0.013190)^\top$ y
-$c^{(2)}=(0.022850,\,0.009425,\,0.012910)^\top$. El gradiente es
-$\nabla f_n(z)=Gz+c^{(n)}$, que coincide con~\eqref{eq:grad_f1}
-y~\eqref{eq:grad_f2}. La constante $-\beta_0^{(n)}$ no cambia los minimizadores.
-Las restricciones de la Tabla~\ref{tab:restr_c} son $a_i^\top z\ge b_i$ con
-$a_i=\nabla c_i$ (los gradientes de~\eqref{eq:grad_c}) y $b_i=-1$ para $i=1,\dots,6$. En la
-primera entrega se evitó esta notación porque la programación cuadrática aún
-no se había estudiado en el curso.
+$c^{(2)}=(0.022850,\,0.009425,\,0.012910)^\top$.
 
-\paragraph{Resumen de propiedades.}
-La Tabla~\ref{tab:propiedades} reúne las propiedades establecidas en las
-Secciones~\ref{sec:reformulacion} y~\ref{sec:kkt}, y lo que cada una implica
-para la selección de algoritmos.
+% =====================================================================
+\subsection{Algoritmo principal: SQP con búsqueda lineal y BFGS}
+\label{subsec:sqp}
+
+\paragraph{Principio matemático.}
+En un punto KKT se cumplen la estacionariedad~\eqref{eq:kkt_est} y la
+complementariedad~\eqref{eq:kkt_comp}, que forman un sistema no lineal en
+$(z,\lambda)$. El método SQP resuelve ese sistema por aproximaciones
+sucesivas: en el punto actual $z_k$ reemplaza el problema por un modelo más
+sencillo, con una función objetivo cuadrática que aproxima a la función
+lagrangiana y con las restricciones linealizadas, y resuelve ese modelo de
+forma exacta. La solución del modelo indica hacia dónde moverse. Es la misma
+idea del método de Newton, llevada a problemas con restricciones: cuando no
+hay restricciones y se usa la Hessiana exacta, el paso de SQP es el paso de
+Newton.
+
+\paragraph{Subproblema de cada iteración.}
+En $z_k$ se resuelve el programa cuadrático
+\begin{equation}\label{eq:sqp_sub}
+  \min_{p\in\mathbb{R}^3}\ \nabla f_n(z_k)^\top p+\tfrac12\,p^\top B_k\,p
+  \qquad\text{sujeto a}\qquad \nabla c_i(z_k)^\top p+c_i(z_k)\ge 0,\quad i=1,\dots,6,
+\end{equation}
+donde $B_k$ aproxima a la Hessiana de la función lagrangiana, que en este
+problema es $G$~\eqref{eq:hess_L}. Al reemplazar las restricciones de la
+Tabla~\ref{tab:activas}, las seis desigualdades son cotas sobre el paso:
+\begin{equation}\label{eq:sqp_cotas}
+  -1-z_{k,j}\ \le\ p_j\ \le\ 1-z_{k,j},\qquad j=1,2,3,
+\end{equation}
+que equivalen a $-1\le z_{k,j}+p_j\le 1$: el paso completo no sale del cubo.
+
+La matriz $B_k$ no puede ser $G$. Como $f_n$ es cuadrática, con $B_k=G$ el
+subproblema sería el problema original, que no es convexo. En cambio, si $B_k$
+es \emph{definida positiva}, el subproblema~\eqref{eq:sqp_sub} es un programa
+cuadrático estrictamente convexo: tiene solución única $p_k$, y sus
+condiciones KKT son suficientes. Así, SQP reemplaza un problema no convexo por
+una sucesión de problemas convexos.
+
+\paragraph{Solución del subproblema: método de conjunto activo.}
+El subproblema se resuelve con el método de conjunto activo para programas
+cuadráticos convexos visto en el curso. El método mantiene un \emph{conjunto de
+trabajo} $\mathcal{W}$ con las cotas que se tratan como igualdades, y parte de
+$p=0$, que es factible. En cada paso interno:
+\begin{enumerate}[nosep]
+  \item Se fijan las variables con cota en $\mathcal{W}$ y se minimiza el
+  modelo en las variables libres $F$, resolviendo el sistema lineal
+  $B_{FF}\,d_F=-\big(\nabla f_n(z_k)+B_k\,p\big)_F$.
+  \item Si $d\ne 0$, se avanza $p\leftarrow p+\tau d$ con el mayor
+  $\tau\in(0,1]$ que respeta las cotas~\eqref{eq:sqp_cotas}. Si una cota
+  detiene el avance ($\tau<1$), se agrega a $\mathcal{W}$.
+  \item Si $d=0$, se calculan los multiplicadores de las cotas de
+  $\mathcal{W}$. Si todos son no negativos, $p$ es la solución. Si no, se
+  retira de $\mathcal{W}$ la cota con el multiplicador más negativo y se
+  continúa.
+\end{enumerate}
+Como $B_k$ es definida positiva, el método termina en un número finito de
+pasos. Entrega la dirección $p_k$ y los multiplicadores del subproblema, que
+se toman como estimación $\lambda_{k+1}$ de los multiplicadores del problema.
+
+\paragraph{Dirección de búsqueda.}
+La dirección es la solución $p_k$ del subproblema. Es una dirección de
+descenso para $f_n$: como $p=0$ es factible, el valor óptimo del subproblema
+no es positivo, y entonces
+\[
+  \nabla f_n(z_k)^\top p_k\le-\tfrac12\,p_k^\top B_k\,p_k<0
+  \qquad\text{si } p_k\ne 0 .
+\]
+Si $p_k=0$, las condiciones KKT del subproblema coinciden con
+\eqref{eq:kkt_est}--\eqref{eq:kkt_comp} y $z_k$ es un punto KKT del problema.
+
+\paragraph{Tamaño del paso.}
+El nuevo punto es $z_{k+1}=z_k+\alpha_k p_k$, y $\alpha_k$ se determina por
+retroceso (\emph{backtracking}): se prueba $\alpha=1$ y se multiplica por
+$\rho\in(0,1)$ hasta que se cumpla la condición de decrecimiento suficiente
+(Armijo),
+\begin{equation}\label{eq:armijo}
+  f_n(z_k+\alpha\,p_k)\le f_n(z_k)+c_1\,\alpha\,\nabla f_n(z_k)^\top p_k .
+\end{equation}
+Como $p_k$ es de descenso, el retroceso siempre termina. En un SQP general la
+búsqueda lineal se hace sobre una función de mérito que combina $f$ con la
+violación de las restricciones. Aquí no hace falta: $z_k$ y $z_k+p_k$ están en
+el cubo, que es convexo, así que $z_k+\alpha p_k$ es factible para todo
+$\alpha\in[0,1]$, y la función de mérito se reduce a $f_n$.
+
+\paragraph{Tratamiento de las restricciones.}
+No hay restricciones de igualdad. Las seis desigualdades son lineales, de
+modo que su linealización en~\eqref{eq:sqp_sub} es exacta y el subproblema las
+impone sin error. Por eso todas las iteraciones son factibles si $z_0\in\Omega$.
+Qué cotas están activas no se decide de antemano: lo determina el método de
+conjunto activo al resolver cada subproblema. Cerca de una solución que cumple
+las condiciones de segundo orden con complementariedad estricta, el
+subproblema identifica el conjunto activo correcto (Nocedal y Wright, 2006,
+Teorema~18.1), para lo cual se requiere la LICQ, que aquí se cumple en todo
+punto.
+
+\paragraph{Gradientes y aproximación de la Hessiana.}
+El método usa el gradiente exacto $\nabla f_n(z)=Gz+c^{(n)}$ y los gradientes
+constantes de las restricciones. No usa la Hessiana: la matriz $B_k$ se
+construye con la fórmula BFGS a partir de $s_k=z_{k+1}-z_k$ y
+$y_k=\nabla f_n(z_{k+1})-\nabla f_n(z_k)$,
+\begin{equation}\label{eq:bfgs}
+  B_{k+1}=B_k-\frac{B_k s_k s_k^\top B_k}{s_k^\top B_k s_k}
+          +\frac{y_k y_k^\top}{s_k^\top y_k}.
+\end{equation}
+Si $B_k$ es definida positiva, $B_{k+1}$ también lo es solo cuando se cumple la
+\emph{condición de curvatura} $s_k^\top y_k>0$. En este problema
+$y_k=G\,s_k$, así que $s_k^\top y_k=s_k^\top G\,s_k$, que es negativo cuando el
+paso se mueve sobre todo en el ángulo o en la distancia, porque $G$ es
+indefinida (Sección~\ref{subsec:convexidad}). Su signo no depende de la
+longitud del paso, de modo que la búsqueda lineal no puede corregirlo. La regla
+usada es omitir la actualización en esos pasos:
+\begin{equation}\label{eq:omitir}
+  \text{si } s_k^\top y_k\le\varepsilon_c\,\|s_k\|\,\|y_k\|,
+  \qquad\text{entonces } B_{k+1}=B_k .
+\end{equation}
+Así $B_k$ es definida positiva en todas las iteraciones. El costo es que $B_k$
+no incorpora la curvatura negativa de $G$, por lo que no se espera la
+convergencia superlineal de BFGS. Una alternativa estándar es la actualización
+BFGS amortiguada de Powell (Nocedal y Wright, 2006, Procedimiento~18.2), que
+modifica $y_k$ en lugar de omitir el paso; no se usó porque la regla de omisión
+es más simple y resultó suficiente para este problema.
+
+\paragraph{Criterios de convergencia y condiciones de parada.}
+El método se detiene cuando ocurre una de dos cosas.
+\begin{itemize}[nosep]
+  \item \emph{Convergencia:} $\|p_k\|_\infty\le\varepsilon$. Como $p_k=0$
+  equivale a que $z_k$ sea un punto KKT, un paso pequeño indica que se está en
+  un punto KKT, con la precisión de la tolerancia.
+  \item \emph{Límite de iteraciones:} $k=k_{\max}$. La ejecución se reporta
+  como no convergida.
+\end{itemize}
+El criterio del paso depende de $B_k$, así que no se acepta por sí solo. En el
+punto final $\bar z$ se calcula el \emph{residuo KKT}, que no depende de $B_k$.
+Para cada variable se toma $g_j=\partial f_n/\partial z_j(\bar z)$ y
+\begin{equation}\label{eq:residuo}
+  r_j=\begin{cases}
+    |g_j| & \text{si } -1<\bar z_j<1 \quad\text{(debe ser } g_j=0\text{)},\\
+    \max(0,-g_j) & \text{si } \bar z_j=-1 \quad\text{(}\lambda=g_j\ge 0\text{)},\\
+    \max(0,\,g_j) & \text{si } \bar z_j=1 \quad\ \ \text{(}\lambda=-g_j\ge 0\text{)},
+  \end{cases}
+  \qquad r(\bar z)=\max_j r_j .
+\end{equation}
+Las expresiones de los multiplicadores salen de la
+estacionariedad~\eqref{eq:kkt_est} con el multiplicador de la cota inactiva
+igual a cero. El punto se acepta como punto KKT si es factible y
+$r(\bar z)\le\varepsilon_{\mathrm{KKT}}$.
+
+\paragraph{Algoritmo completo.}
+
+\begin{cuadro_verde}{Algoritmo 1. SQP con búsqueda lineal y BFGS para el problema con cotas}
+\textbf{Datos:} $z_0\in\Omega$, $B_0=\delta I$, y los parámetros
+$c_1$, $\rho$, $\varepsilon$, $\varepsilon_c$, $k_{\max}$.
+
+\textbf{Para} $k=0,1,2,\dots,k_{\max}-1$:
+\begin{enumerate}[nosep]
+  \item Calcular $\nabla f_n(z_k)=Gz_k+c^{(n)}$.
+  \item Resolver el subproblema~\eqref{eq:sqp_sub} con
+  cotas~\eqref{eq:sqp_cotas} por el método de conjunto activo; obtener $p_k$
+  y $\lambda_{k+1}$.
+  \item Si $\|p_k\|_\infty\le\varepsilon$: terminar con $z_k$ y
+  $\lambda_{k+1}$ (convergencia).
+  \item Tomar $\alpha=1$; mientras no se cumpla~\eqref{eq:armijo}, hacer
+  $\alpha\leftarrow\rho\,\alpha$. Definir $\alpha_k=\alpha$.
+  \item $z_{k+1}=z_k+\alpha_k p_k$, \ $s_k=\alpha_k p_k$, \
+  $y_k=\nabla f_n(z_{k+1})-\nabla f_n(z_k)$.
+  \item Si $s_k^\top y_k>\varepsilon_c\|s_k\|\|y_k\|$, calcular $B_{k+1}$
+  con~\eqref{eq:bfgs}; si no, $B_{k+1}=B_k$ y contar una actualización omitida.
+\end{enumerate}
+\textbf{Al terminar:} calcular el residuo KKT~\eqref{eq:residuo} y clasificar
+el punto con las condiciones de segundo orden
+(Sección~\ref{subsec:segundo_orden}).
+\end{cuadro_verde}
+
+\paragraph{Puntos iniciales.}
+El método es local y el problema puede tener varias soluciones locales, así
+que el Algoritmo~1 se ejecuta desde varios puntos iniciales, todos factibles:
+el centro del cubo, $z=0$; los ocho vértices; y $N$ puntos con distribución
+uniforme en $\Omega$, generados con una semilla fija. La solución reportada
+es el mejor de los puntos finales.
+
+\paragraph{Parámetros de configuración.}
+La Tabla~\ref{tab:parametros} reúne los parámetros y la razón de cada valor.
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}
-                  >{\raggedright\arraybackslash}p{6.1cm}
-                  >{\raggedright\arraybackslash}p{6.6cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}
+                  >{\raggedright\arraybackslash}p{2.2cm}
+                  >{\raggedright\arraybackslash}p{10.2cm}@{}}
 \toprule
-Aspecto & Propiedad del problema & Consecuencia para los algoritmos\\
+Parámetro & Valor & Razón\\
 \midrule
-Tipo de problema &
-Programa cuadrático: objetivo de grado dos, restricciones lineales &
-Se pueden usar métodos específicos de programación cuadrática, además de
-los métodos generales de NLP\\[4pt]
-Tamaño &
-3 variables y 6 restricciones; dos problemas ($n=1$ y $n=2$) &
-El costo por iteración es despreciable; importa más la confiabilidad que la
-velocidad\\[4pt]
-Convexidad &
-$f_n$ no es convexa; $\Omega$ convexo &
-No se cumple la hipótesis de convexidad de varios métodos; un punto KKT
-puede no ser solución local\\[4pt]
-Diferenciabilidad &
-$f_n$ y $c_i$ polinomios; gradiente afín y Hessiana constante, con fórmula
-exacta &
-No hay que aproximar derivadas; se pueden usar métodos de primer y de
-segundo orden\\[4pt]
-Restricciones &
-Solo cotas; LICQ en todo punto (Prop.~2) &
-No hay restricciones no lineales que linealizar; todo punto del cubo
-satisface las restricciones\\[4pt]
-Punto inicial &
-Todo punto del cubo es factible; $z=0$ es estrictamente factible &
-No se necesita una fase previa para encontrar un punto factible\\[4pt]
-Soluciones &
-Puede haber varias soluciones locales
-(Sección~\ref{subsec:segundo_orden}) &
-Un método local puede converger a una solución que no es la global; hay
-que usar varios puntos iniciales o un método que las encuentre todas\\[4pt]
-Problema sin cotas &
-$f_n$ no está acotada inferiormente en $\mathbb{R}^3$ &
-Los métodos sin restricciones no sirven; la solución tiene cotas activas\\
+Matriz inicial $B_0=\delta I$ & $\delta=10^{-2}$ &
+Definida positiva y del orden de magnitud de las segundas derivadas de $f_n$
+(los elementos de $G$ son del orden de $10^{-2}$). Con $B_0=I$ los pasos
+serían unas cien veces más cortos de lo necesario\\[3pt]
+Constante de Armijo $c_1$ & $10^{-4}$ &
+Valor usual: pide un decrecimiento pequeño pero positivo\\[3pt]
+Factor de retroceso $\rho$ & $0.5$ &
+Valor usual: reduce el paso a la mitad en cada intento\\[3pt]
+Tolerancia del paso $\varepsilon$ & $10^{-8}$ &
+Muy por debajo de la precisión de los coeficientes (seis decimales)\\[3pt]
+Umbral de curvatura $\varepsilon_c$ & $10^{-8}$ &
+Evita dividir por un número cercano a cero en~\eqref{eq:bfgs}\\[3pt]
+Máximo de iteraciones $k_{\max}$ & $100$ &
+Protección: un problema de tres variables debe converger en muchas menos\\[3pt]
+Tolerancia KKT $\varepsilon_{\mathrm{KKT}}$ & $10^{-6}$ &
+Verificación del punto final, independiente de $B_k$\\[3pt]
+Puntos aleatorios $N$ & $20$ &
+Complementan al centro y a los vértices; la semilla fija los hace
+reproducibles\\
 \bottomrule
 \end{tabular}
-\caption{Propiedades del problema y sus consecuencias para la selección de
-algoritmos.}
-\label{tab:propiedades}
+\caption{Parámetros de configuración del método SQP.}
+\label{tab:parametros}
 \end{table}
 
-% ---------------------------------------------------------------------
-\subsection{Métodos sin restricciones: por qué no se aplican directamente}
-\label{subsec:sin_restricciones}
+\paragraph{Ventajas y limitaciones para este problema.}
+\emph{Ventajas.} No necesita convexidad, porque trabaja con $B_k$ definida
+positiva. Solo requiere $f_n$ y su gradiente, que se conocen de forma exacta.
+Las restricciones lineales hacen que los subproblemas las representen sin
+error, que las iteraciones sean factibles y que no se necesite función de
+mérito ni una fase para hallar un punto factible. Entrega los multiplicadores,
+con los que se verifican las condiciones KKT y de segundo orden.
 
-En la primera parte del curso se estudiaron métodos para problemas sin
-restricciones: descenso más pronunciado, Newton, cuasi-Newton (BFGS) y región
-de confianza. No pueden aplicarse
-directamente al problema~\eqref{eq:Pmin} por tres razones.
-\begin{enumerate}
-  \item \textbf{Ignoran las cotas.} Sus iteraciones no garantizan que los puntos
-  permanezcan en $\Omega$, donde el modelo de eficiencia es válido.
-  \item \textbf{El problema sin cotas no tiene solución.} Como se vio en la
-  Sección~\ref{subsec:convexidad}, $f_n(t,0,0)\to-\infty$ cuando $|t|\to\infty$.
-  Un método de descenso sin restricciones produciría puntos cada vez más
-  alejados del cubo, con valores de $f_n$ cada vez menores.
-  \item \textbf{La Hessiana no es definida positiva.} El único punto
-  estacionario de $f_n$ en $\mathbb{R}^3$ es la solución de $Gz=-c^{(n)}$, y es
-  un punto de silla: moviendo solo $z_1$, $f_n$ es una parábola que abre hacia
-  abajo, y moviendo solo $z_2$, una que abre hacia arriba. El método de Newton
-  salta a ese punto en un solo paso, ya que $f_n$ es cuadrática, y su
-  dirección no es de descenso en general cuando la Hessiana no es definida
-  positiva.
-\end{enumerate}
-Estos métodos sí aparecen como componentes de los algoritmos con
-restricciones: la actualización BFGS y la búsqueda lineal en SQP, y el método
-de Newton en los métodos de punto interior.
+\emph{Limitaciones.} Es un método local: converge a un punto KKT que depende
+de $z_0$ y no garantiza el óptimo global, por lo que debe ejecutarse desde
+varios puntos y compararse con la referencia. La matriz $B_k$ no puede
+representar la curvatura negativa de $G$, lo que obliga a omitir
+actualizaciones y puede hacer más lenta la convergencia. Un punto KKT que no
+es mínimo es un punto fijo del método si se inicia exactamente en él. Para un
+problema de este tamaño, el método es más elaborado de lo necesario: su valor
+aquí es que es el método general, aplicable a problemas donde la enumeración
+no es posible.
 
-% ---------------------------------------------------------------------
-\subsection{Enumeración de conjuntos activos con solución directa del sistema KKT}
+% =====================================================================
+\subsection{Método de referencia: enumeración de conjuntos activos}
 \label{subsec:enumeracion}
 
-\paragraph{Idea.}
-Si se conociera de antemano cuáles restricciones están activas en la
-solución, bastaría resolver un programa cuadrático con restricciones de
-igualdad, cuyas condiciones KKT forman un sistema \emph{lineal}. La dificultad
-de los programas cuadráticos con desigualdades es que ese conjunto no se
-conoce. En el problema~\eqref{eq:Pmin}, sin embargo, hay pocas posibilidades, y
-la propuesta es recorrerlas todas.
+\paragraph{Principio matemático.}
+Las condiciones KKT son difíciles de resolver directamente porque la
+complementariedad~\eqref{eq:kkt_comp} es no lineal: no se sabe de antemano qué
+cotas están activas. Pero si el conjunto activo se supone conocido, lo que
+queda es un sistema \emph{lineal}, porque el gradiente $Gz+c^{(n)}$ es lineal
+en $z$. Cada variable solo puede estar en uno de tres estados: en su cota
+inferior, en su cota superior o libre. Con tres variables hay $3^3=27$
+combinaciones, y se pueden revisar todas.
 
-\paragraph{Variables fijas y variables libres.}
-En un punto $z$ del cubo, cada variable $z_j$ está en una de tres situaciones:
-\begin{itemize}
-  \item en su cota inferior, $z_j=-1$;
-  \item en su cota superior, $z_j=1$;
-  \item en el interior de su rango, $-1<z_j<1$.
-\end{itemize}
-Una variable en una cota se llama \emph{fija}, porque su valor ya se conoce
-($-1$ o $1$). Una variable en el interior se llama \emph{libre}, porque su valor
-no se conoce y puede moverse hacia los dos lados sin salir del intervalo. Como
-cada una de las tres variables tiene tres situaciones posibles, hay
-$3\times3\times3=27$ combinaciones. En cada combinación se llama $B$ al
-conjunto de las variables fijas y $F$ al de las variables libres. Por ejemplo,
-la combinación ``$z_1=-1$, $z_2$ en el interior, $z_3=1$'' tiene $B=\{1,3\}$,
-con valores $z_B=(z_1,z_3)=(-1,1)$, y $F=\{2\}$.
-
-\paragraph{Qué pasa con los multiplicadores.}
-Cada variable tiene dos restricciones, una por cota (Tabla~\ref{tab:restr_c}),
-y la complementariedad~\eqref{eq:kkt_comp} pide que el producto de cada
-restricción por su multiplicador sea cero. Por ejemplo, para el diámetro,
-\[
-  \lambda_3\,c_3(z)=\lambda_3\,(z_2+1)=0,\qquad
-  \lambda_4\,c_4(z)=\lambda_4\,(1-z_2)=0 .
-\]
-\begin{itemize}
-  \item Si $z_2$ es libre ($-1<z_2<1$), entonces $z_2+1>0$ y $1-z_2>0$. Para
-  que los dos productos sean cero, los multiplicadores tienen que serlo:
-  $\lambda_3=0$ y $\lambda_4=0$. Esto es lo que significa que la
-  complementariedad ``anula'' los multiplicadores de las dos cotas de una
-  variable libre.
-  \item Si $z_2$ está fija en $-1$, entonces $z_2+1=0$ y el primer producto es
-  cero sin importar $\lambda_3$, pero $1-z_2=2$, así que $\lambda_4=0$. Queda
-  un solo multiplicador desconocido, $\lambda_3$. Del mismo modo, si $z_2=1$,
-  entonces $\lambda_3=0$ y queda desconocido $\lambda_4$.
-\end{itemize}
-Con el ángulo ($\lambda_1,\lambda_2$) y la distancia ($\lambda_5,\lambda_6$)
-ocurre lo mismo.
-
-\paragraph{Reducción de las ecuaciones de estacionariedad.}
-Por~\eqref{eq:fn_qp}, el gradiente de $f_n$ es $Gz+c^{(n)}$, así que las
-ecuaciones de estacionariedad~\eqref{eq:kkt_est} se pueden escribir, fila por
-fila, con los elementos $G_{jk}$ de la matriz $G$ y las componentes $c^{(n)}_j$ de
-$c^{(n)}$:
-\begin{equation}\label{eq:est_filas}
-\begin{aligned}
-  G_{11}z_1+G_{12}z_2+G_{13}z_3+c^{(n)}_1-\lambda_1+\lambda_2&=0 &&\text{(ángulo)},\\
-  G_{21}z_1+G_{22}z_2+G_{23}z_3+c^{(n)}_2-\lambda_3+\lambda_4&=0 &&\text{(diámetro)},\\
-  G_{31}z_1+G_{32}z_2+G_{33}z_3+c^{(n)}_3-\lambda_5+\lambda_6&=0 &&\text{(distancia)}.
-\end{aligned}
-\end{equation}
-En la fila de una variable libre los dos multiplicadores son cero, así que esa
-fila ya no tiene multiplicadores. Además, los valores de las variables fijas se
-conocen, así que sus términos se pueden pasar al lado derecho. Lo que queda es
-un sistema lineal en las variables libres. Dos ejemplos:
-
-\smallskip
-\noindent\emph{Una variable libre, $F=\{2\}$, con $z_1=s_1$ y $z_3=s_3$ fijas
-($s_1,s_3\in\{-1,1\}$).} En la fila del diámetro, $\lambda_3=\lambda_4=0$:
-\[
-  G_{21}s_1+G_{22}z_2+G_{23}s_3+c^{(n)}_2=0
-  \quad\Longrightarrow\quad
-  G_{22}\,z_2=-\big(c^{(n)}_2+G_{21}s_1+G_{23}s_3\big),
-\]
-y como $G_{22}\ne 0$,
-\[
-  z_2=-\frac{c^{(n)}_2+G_{21}s_1+G_{23}s_3}{G_{22}} .
-\]
-
-\noindent\emph{Dos variables libres, $F=\{1,2\}$, con $z_3=s_3$ fija.} En las
-filas del ángulo y del diámetro los cuatro multiplicadores
-$\lambda_1,\dots,\lambda_4$ son cero:
-\[
-\begin{aligned}
-  G_{11}z_1+G_{12}z_2&=-\big(c^{(n)}_1+G_{13}s_3\big),\\
-  G_{21}z_1+G_{22}z_2&=-\big(c^{(n)}_2+G_{23}s_3\big),
-\end{aligned}
-\qquad\text{es decir,}\qquad
-\begin{pmatrix}G_{11}&G_{12}\\ G_{21}&G_{22}\end{pmatrix}
-\begin{pmatrix}z_1\\ z_2\end{pmatrix}
-=-\left[\begin{pmatrix}c^{(n)}_1\\ c^{(n)}_2\end{pmatrix}+\begin{pmatrix}G_{13}\\ G_{23}\end{pmatrix}s_3\right].
-\]
-
-\smallskip
-\noindent En general, el sistema es
+\paragraph{Problema que resuelve en cada combinación.}
+Sea $F$ el conjunto de variables libres y $A$ el de las variables fijas en una
+cota, con valores $z_A$ ($-1$ o $1$). La estacionariedad~\eqref{eq:kkt_est} en
+las variables libres, con multiplicadores cero, es $(Gz+c^{(n)})_F=0$, es
+decir,
 \begin{equation}\label{eq:sistema_F}
-  G_{FF}\,z_F=-\big(c^{(n)}_F+G_{FB}\,z_B\big),
+  G_{FF}\,z_F=-c^{(n)}_F-G_{FA}\,z_A ,
 \end{equation}
-donde $z_F$ son las variables libres, $c^{(n)}_F$ las componentes de
-$c^{(n)}$ de esas variables, $G_{FF}$ la submatriz de $G$ que se obtiene al
-quedarse con las filas y las columnas de las variables libres, y $G_{FB}$ la
-que se obtiene con las filas de las variables libres y las columnas de las
-fijas. En el segundo ejemplo, $G_{FF}$ es la matriz $2\times2$ de arriba y
-$G_{FB}=(G_{13},G_{23})^\top$.
+un sistema lineal de a lo sumo $3\times 3$, que se resuelve de forma directa.
+Equivale a resolver el sistema KKT del programa cuadrático con restricciones
+de igualdad $z_A$ fijas. No hay dirección de búsqueda ni tamaño de paso: el
+método no es iterativo.
 
-Este es el sistema KKT del programa cuadrático con las restricciones de
-igualdad $z_B$ fijas. En el método del espacio nulo visto en el curso aparece la
-Hessiana reducida $Z^\top GZ$, donde las columnas de $Z$ indican las
-direcciones en que se puede mover el punto sin violar las igualdades. Aquí
-esas direcciones son las de las variables libres; por ejemplo, para
-$F=\{1,2\}$,
-\[
-  Z=\begin{pmatrix}1&0\\0&1\\0&0\end{pmatrix},\qquad
-  Z^\top GZ=\begin{pmatrix}G_{11}&G_{12}\\ G_{21}&G_{22}\end{pmatrix}=G_{FF},
-\]
-porque multiplicar por $Z$ a la derecha conserva las columnas 1 y 2 de $G$, y
-multiplicar por $Z^\top$ a la izquierda conserva las filas 1 y 2.
-
-\paragraph{Cuándo se acepta el punto.}
-Una vez calculado $z_F$, se arma el punto completo (con $z_B$ en las variables
-fijas) y se comprueba:
-\begin{enumerate}
-  \item que cada variable libre quedó en el interior, $-1<z_j<1$ para
-  $j\in F$; si no, el punto no corresponde a esa combinación;
-  \item que los multiplicadores de las cotas activas son no negativos. Se
-  obtienen de las filas de~\eqref{eq:est_filas} de las variables fijas. Por
-  ejemplo, si $z_1=-1$, entonces $\lambda_2=0$ y la primera fila da
-  $\lambda_1=G_{11}z_1+G_{12}z_2+G_{13}z_3+c^{(n)}_1$, que debe ser $\ge 0$; si
-  $z_1=1$, entonces $\lambda_1=0$ y
-  $\lambda_2=-(G_{11}z_1+G_{12}z_2+G_{13}z_3+c^{(n)}_1)$, que debe ser $\ge 0$.
-\end{enumerate}
-Los puntos que pasan las dos pruebas son puntos KKT. Con la lista completa,
-las condiciones suficientes de segundo orden dicen cuáles son soluciones
-locales, y la solución global es la de menor valor de $f_n$.
-
-\paragraph{Por qué es apropiado.}
-Aprovecha las dos propiedades más particulares del problema: es cuadrático,
-de modo que cada combinación lleva a un sistema lineal, y es muy pequeño,
-de modo que las combinaciones se pueden enumerar. Además, es el único de
-los métodos analizados que garantiza el óptimo global: como el minimizador
-global existe y es un punto KKT (Sección~\ref{subsec:licq}), necesariamente
-aparece en la lista.
-
-\paragraph{Condiciones que requiere.}
-Función objetivo cuadrática y restricciones lineales; un número pequeño de
-restricciones; y que cada sistema~\eqref{eq:sistema_F} tenga solución única,
-lo que ocurre cuando el determinante de $G_{FF}$ es distinto de cero. Como $F$
-puede ser cualquier conjunto no vacío de $\{1,2,3\}$, hay siete submatrices
-posibles (Tabla~\ref{tab:GFF}). Los determinantes de las de tamaño $2\times2$
-se calculan con $\det\begin{pmatrix}a&b\\ b&d\end{pmatrix}=ad-b^2$; por
-ejemplo, para $F=\{1,2\}$,
-\[
-  (-0.022634)(0.005616)-(0.003719)^2=-0.000127113-0.000013831=-0.000140944 .
-\]
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}cclc@{}}
-\toprule
-$F$ (libres) & $B$ (fijas) & \multicolumn{1}{c}{$G_{FF}$} & $\det G_{FF}$\\
-\midrule
-$\{1\}$ & $\{2,3\}$ & $(-0.022634)$ & $-0.022634$\\[2pt]
-$\{2\}$ & $\{1,3\}$ & $(0.005616)$ & $0.005616$\\[2pt]
-$\{3\}$ & $\{1,2\}$ & $(-0.008734)$ & $-0.008734$\\[4pt]
-$\{1,2\}$ & $\{3\}$ &
-$\begin{pmatrix}-0.022634&0.003719\\0.003719&0.005616\end{pmatrix}$ &
-$-1.409\times10^{-4}$\\[10pt]
-$\{1,3\}$ & $\{2\}$ &
-$\begin{pmatrix}-0.022634&0.001906\\0.001906&-0.008734\end{pmatrix}$ &
-$1.941\times10^{-4}$\\[10pt]
-$\{2,3\}$ & $\{1\}$ &
-$\begin{pmatrix}0.005616&0.001969\\0.001969&-0.008734\end{pmatrix}$ &
-$-5.293\times10^{-5}$\\[10pt]
-$\{1,2,3\}$ & $\emptyset$ & $G$ completa~\eqref{eq:G} & $1.326\times10^{-6}$\\
-\bottomrule
-\end{tabular}
-\caption{Las siete submatrices $G_{FF}$, una por cada conjunto posible de
-variables libres.}
-\label{tab:GFF}
-\end{table}
-
-\noindent Ningún determinante es cero, así que todos los sistemas tienen
-solución única. Cada fila de la tabla cubre varias combinaciones, porque las
-variables fijas pueden estar en $-1$ o en $1$: las filas con una variable libre
-tienen $2\times2=4$ combinaciones cada una, las de dos variables libres tienen
-$2$, y la última tiene $1$, para un total de $3\cdot4+3\cdot2+1=19$ sistemas.
-Las $8$ combinaciones restantes no tienen variables libres: son los vértices
-del cubo, donde no hay que resolver nada.
-
-\paragraph{Por qué $G_{FF}$ solo es definida positiva cuando $F=\{2\}$.}
-En el curso, un programa cuadrático con restricciones de igualdad tiene un único
-minimizador cuando la Hessiana reducida $Z^\top GZ=G_{FF}$ es definida
-positiva, es decir, cuando $w^\top G_{FF}\,w>0$ para todo $w\ne 0$.
-\begin{itemize}
-  \item Si $F=\{2\}$, $G_{FF}$ es el número $0.005616$, y
-  $w^\top G_{FF}\,w=0.005616\,w^2>0$ para todo $w\ne 0$: es definida positiva.
-  \item Si $F$ contiene al ángulo (la variable $1$), se toma la dirección que
-  mueve solo el ángulo: $w_1=1$ y las demás componentes cero. Al reemplazar
-  en~\eqref{eq:wGw}, todos los términos con $w_2$ o $w_3$ se anulan y queda
-  $w^\top G\,w=-0.022634<0$. Como hay una dirección con valor negativo,
-  $G_{FF}$ no es definida positiva.
-  \item Si $F$ contiene a la distancia (la variable $3$), el mismo argumento
-  con $w_3=1$ y las demás cero da $w^\top G\,w=-0.008734<0$.
+\paragraph{Tratamiento de las restricciones y filtro de candidatos.}
+La solución de~\eqref{eq:sistema_F} es un punto KKT solo si pasa dos filtros,
+que son las condiciones KKT restantes:
+\begin{itemize}[nosep]
+  \item \emph{Factibilidad}~\eqref{eq:kkt_fact}: $-1\le z_j\le 1$ para
+  $j\in F$.
+  \item \emph{Multiplicadores no negativos}~\eqref{eq:kkt_dual}: para cada
+  variable fija, el multiplicador de su cota es $\lambda=\partial f_n/\partial z_j$
+  si está en la cota inferior y $\lambda=-\partial f_n/\partial z_j$ si está en
+  la superior, y debe ser $\lambda\ge 0$.
 \end{itemize}
-Todos los conjuntos de la Tabla~\ref{tab:GFF} distintos de $\{2\}$ contienen a la
-variable $1$ o a la $3$, así que solo $F=\{2\}$ da una matriz definida
-positiva. Para los demás conjuntos, la solución de~\eqref{eq:sistema_F} es un
-punto estacionario que no es un minimizador sobre esa cara del cubo, pero aun
-así debe revisarse, porque puede ser un punto KKT del problema. No se requiere
-convexidad.
 
-\paragraph{Información que necesita.}
-La matriz $G$ (la Hessiana exacta) y el vector $c^{(n)}$. No usa punto inicial,
-búsqueda lineal ni aproximaciones de derivadas. Resuelve 19
-sistemas lineales de tamaño $1$, $2$ o $3$ y revisa 8 vértices
-(Tabla~\ref{tab:GFF}).
+\paragraph{Uso de gradientes y Hessianas.}
+El método usa la Hessiana exacta $G$ y el vector $c^{(n)}$. Cada punto KKT se
+clasifica con las condiciones de segundo orden
+(Sección~\ref{subsec:segundo_orden}): con multiplicadores positivos, es una
+solución local estricta si $G_{FF}$ es definida positiva, lo que se comprueba
+con sus valores propios; si $F=\emptyset$, el punto es un vértice y la
+condición se cumple.
 
-\paragraph{Ventajas y limitaciones.}
-Ventajas: encuentra \emph{todos} los puntos KKT y, por lo tanto, el óptimo
-global con garantía; es exacto salvo errores de redondeo; no depende de un
-punto inicial ni de parámetros; y entrega la clasificación completa (soluciones
-locales y puntos de tipo silla), que sirve para validar los demás algoritmos.
-Limitaciones: el
-número de combinaciones es $3^m$ para un problema con $m$ variables acotadas
-($59\,049$ para $m=10$), de modo que solo es viable en problemas muy pequeños;
-y depende de que el objetivo sea cuadrático. No es un método general de NLP.
+\paragraph{Por qué certifica el óptimo global.}
+El minimizador global existe y es un punto KKT (Sección~\ref{subsec:licq}),
+de modo que está en la lista. La lista es completa porque cada sistema tiene
+solución única: los determinantes de las siete submatrices $G_{FF}$ son
+distintos de cero ($-0.022634$, $0.005616$ y $-0.008734$ para una variable
+libre; $-1.409\times10^{-4}$, $1.941\times10^{-4}$ y $-5.293\times10^{-5}$ para
+dos; y $1.326\times10^{-6}$ para las tres). El óptimo global es el punto de la
+lista con menor valor de $f_n$.
 
-\paragraph{Dificultades posibles.}
-Los casos de empate: un multiplicador muy cercano a cero o una variable libre
-muy cercana a $\pm 1$ obligan a fijar una tolerancia para decidir si el punto
-cumple las condiciones.
-
-% ---------------------------------------------------------------------
-\subsection{Método de conjunto activo para programación cuadrática}
-\label{subsec:conjunto_activo}
-
-\paragraph{Idea.}
-El método de conjunto activo no enumera los conjuntos
-activos, sino que los va corrigiendo. Parte de un punto factible y mantiene un
-\emph{conjunto de trabajo} $\mathcal{W}_k$ de restricciones que se tratan como
-igualdades. En cada iteración resuelve el subproblema
-\[
-  \min_p\ \tfrac12\,p^\top G\,p+g_k^\top p
-  \qquad\text{sujeto a}\qquad a_i^\top p=0,\ i\in\mathcal{W}_k,
-  \qquad g_k=Gz_k+c^{(n)} .
-\]
-Si $p_k\ne 0$, avanza en esa dirección hasta donde lo permitan las
-restricciones que no están en el conjunto de trabajo, y agrega la que bloquea
-el paso. Si $p_k=0$, calcula los multiplicadores: si todos son no negativos,
-se detiene en un punto KKT; si no, retira del conjunto de trabajo una
-restricción con multiplicador negativo.
-
-\paragraph{Cómo se resuelve el subproblema en este problema.}
-En este problema las restricciones del conjunto de trabajo son cotas, así que
-cada condición $a_i^\top p=0$ dice que una componente del paso es cero. Por
-ejemplo, si $\mathcal{W}_k$ contiene la cota inferior del ángulo, $c_1$, con
-$a_1=(1,0,0)^\top$, la condición es $a_1^\top p=p_1=0$: el ángulo no se mueve.
-Las variables cuyas cotas están en $\mathcal{W}_k$ quedan fijas, y las demás
-son libres, como en la Sección~\ref{subsec:enumeracion}.
-
-Supóngase, por ejemplo, que $\mathcal{W}_k=\{1,5\}$: las cotas inferiores del
-ángulo y de la distancia. Entonces $p_1=0$ y $p_3=0$, y solo queda $p_2$. Al
-reemplazar $p=(0,p_2,0)^\top$ en la función del subproblema, todos los términos
-con $p_1$ o $p_3$ se anulan:
-\[
-  \tfrac12\,p^\top G\,p+g_k^\top p=\tfrac12\,G_{22}\,p_2^2+(g_k)_2\,p_2 ,
-\]
-donde $(g_k)_2$ es la segunda componente de $g_k$. Es una parábola en $p_2$.
-Su derivada es $G_{22}\,p_2+(g_k)_2$, y al igualarla a cero,
-\[
-  G_{22}\,p_2=-(g_k)_2
-  \qquad\Longrightarrow\qquad
-  p_2=-\frac{(g_k)_2}{G_{22}} .
-\]
-Como $G_{22}=0.005616>0$, la parábola abre hacia arriba y este valor es su
-mínimo. Con dos o tres variables libres ocurre lo mismo, pero se obtiene un
-sistema: al anular las componentes fijas, la función queda
-$\tfrac12\,p_F^\top G_{FF}\,p_F+(g_k)_F^\top p_F$, y al igualar a cero sus
-derivadas respecto a las variables libres resulta
-\[
-  G_{FF}\,p_F=-(g_k)_F ,
-\]
-con la misma submatriz $G_{FF}$ de la Tabla~\ref{tab:GFF}.
-
-\paragraph{Por qué es apropiado.}
-El problema es un programa cuadrático con desigualdades, pequeño, que es el
-tipo de problema para el que el método es efectivo. El punto inicial factible
-es inmediato, los gradientes del conjunto de trabajo son siempre linealmente
-independientes (Proposición~2), y cada subproblema se reduce a un sistema
-lineal pequeño.
-
-\paragraph{Condiciones que requiere.}
-Tal como se estudió en el curso, el método supone un programa cuadrático
-\emph{convexo}, con $G$ semidefinida positiva; el subproblema se resuelve
-con el método del espacio nulo cuando la Hessiana reducida es definida
-positiva. En este problema, la Hessiana reducida $G_{FF}$ solo es definida
-positiva cuando $F=\{2\}$. Siempre que $z_1$ o $z_3$ esté libre, el
-subproblema no tiene minimizador: la solución de su sistema KKT es un punto
-de silla y no da un paso adecuado. Aunque los métodos de conjunto activo
-también pueden aplicarse a problemas no convexos, el algoritmo que se estudió
-en el curso es el del caso convexo, y aplicarlo aquí exigiría modificarlo
-para los subproblemas que no tienen minimizador.
-
-\paragraph{Información que necesita.}
-La matriz $G$ y el vector $c^{(n)}$; un punto inicial factible y un conjunto de
-trabajo inicial. No necesita búsqueda lineal, porque la longitud del paso se
-calcula con una fórmula.
+\paragraph{Criterios de parada y parámetros.}
+El método termina al revisar las 27 combinaciones. Su único parámetro es la
+tolerancia $10^{-9}$ con la que se comparan las desigualdades de los dos
+filtros, para que el redondeo no descarte un punto que está exactamente en
+una cota o que tiene un multiplicador nulo.
 
 \paragraph{Ventajas y limitaciones.}
-Ventajas: sus iteraciones son factibles; identifica el conjunto activo de
-forma exacta; entrega los multiplicadores, con los que se pueden revisar las
-condiciones de segundo orden; y en el caso convexo termina en un número finito de pasos.
-Limitaciones: el algoritmo visto en el curso no es aplicable directamente,
-porque el problema no es convexo; y, aun modificado, convergería a un punto
-KKT que depende del punto inicial, sin garantizar el óptimo global.
+\emph{Ventajas.} Encuentra todos los puntos KKT, certifica el óptimo global,
+no depende de un punto inicial y no tiene parámetros que ajustar.
+\emph{Limitaciones.} Solo sirve para programas cuadráticos, porque necesita
+que la estacionariedad sea lineal, y el número de combinaciones crece como
+$3^m$ con el número de variables: es viable con 3 variables (27 casos), pero
+no con 30 (más de $10^{14}$). No es un método general de programación no
+lineal; aquí se usa como referencia para verificar al algoritmo principal.
 
-\paragraph{Dificultades posibles.}
-Los subproblemas sin minimizador. Por ejemplo, si se parte de un vértice y se
-retira la cota de $z_1$ o de $z_3$, la Hessiana reducida es un número negativo
-y el subproblema no tiene solución; el algoritmo del caso convexo no indica
-qué hacer en esa situación.
+% =====================================================================
+\subsection{Método de contraste: SLSQP de SciPy}\label{subsec:slsqp}
 
-% ---------------------------------------------------------------------
-\subsection{Métodos de punto interior}\label{subsec:punto_interior}
+Para comprobar la implementación propia, el problema también se resuelve con
+el método \texttt{SLSQP} de \texttt{scipy.optimize.minimize}, desde los mismos
+puntos iniciales.
 
-\paragraph{Idea.}
-Los métodos primal-duales de punto interior introducen una \emph{variable de
-holgura} por cada restricción. La holgura $y_i$ mide cuánto le falta a la
-restricción $i$ para volverse activa:
-\[
-  y_i=a_i^\top z-b_i=c_i(z) .
-\]
-En este problema, por ejemplo, $y_1=z_1+1$ y $y_2=1-z_1$: si el ángulo
-codificado vale $z_1=0.4$, entonces $y_1=1.4$ (le sobra $1.4$ para llegar a la
-cota inferior) y $y_2=0.6$ (le sobra $0.6$ para llegar a la superior). La
-restricción se cumple cuando $y_i\ge 0$, y está activa cuando $y_i=0$. Con las
-holguras, las restricciones de desigualdad se escriben como igualdades
-$a_i^\top z-y_i-b_i=0$ más la condición $y_i\ge 0$, y la complementariedad queda
-$y_i\lambda_i=0$. El método reemplaza esta última por la condición perturbada
-$y_i\lambda_i=\sigma\mu$, con $\mu>0$. Al sistema resultante se le aplica el
-método de Newton, eligiendo la longitud del paso de modo que se mantenga
-$(y,\lambda)>0$. Al hacer tender $\sigma\mu$ a cero, las iteraciones siguen la
-trayectoria central hacia un punto KKT.
-
-\paragraph{Por qué es apropiado.}
-Todas las restricciones son desigualdades, y hay un punto inicial
-estrictamente factible inmediato: en $z=0$, las seis holguras valen
-$c_i(0)=1>0$. El sistema lineal de cada iteración es pequeño.
-
-\paragraph{Condiciones que requiere.}
-En el curso, el método se presenta para programas cuadráticos \emph{convexos},
-con $G$ definida positiva, caso en el que las condiciones KKT son suficientes.
-Su extensión a problemas no convexos todavía es un tema de investigación.
-
-\paragraph{Información que necesita.}
-La matriz $G$ (Hessiana exacta), el vector $c^{(n)}$ y la matriz de las
-restricciones. En cada iteración se resuelve un sistema lineal.
-
-\paragraph{Ventajas y limitaciones.}
-Ventajas: trata todas las restricciones a la vez, sin buscar el conjunto
-activo; y el punto inicial es trivial. Limitaciones para este problema: el
-método de Newton se aplica a las \emph{ecuaciones} KKT, que también cumplen los
-puntos de tipo silla, de modo que sin modificaciones el método puede acercarse
-a un punto KKT que no es una solución local; si la solución tiene cotas
-activas, el método solo se aproxima a ella desde el interior, por lo que no
-identifica el conjunto activo de forma exacta; y, como los demás métodos locales, no garantiza el óptimo global.
-
-\paragraph{Dificultades posibles.}
-La elección y actualización de $\mu$ y $\sigma$, y el control de la longitud
-del paso para mantener $(y,\lambda)>0$.
-
-% ---------------------------------------------------------------------
-\subsection{Programación cuadrática secuencial (SQP)}\label{subsec:sqp}
-
-\paragraph{Idea.}
-El método SQP resuelve un problema general de NLP mediante una
-sucesión de programas cuadráticos. En el punto $z_k$ se resuelve el
-subproblema
-\[
-  \min_p\ \nabla f_n(z_k)^\top p+\tfrac12\,p^\top W_k\,p
-  \qquad\text{sujeto a}\qquad \nabla c_i(z_k)^\top p+c_i(z_k)\ge 0,\quad i=1,\dots,6,
-\]
-donde $W_k$ es la Hessiana de la función lagrangiana o una aproximación suya,
-y el nuevo punto es $z_{k+1}=z_k+\alpha_k p_k$. En este problema las
-restricciones son lineales, de modo que su linealización es exacta.
-
-Las restricciones del subproblema se obtienen reemplazando cada $c_i$ y su
-gradiente (Tabla~\ref{tab:activas}) en $\nabla c_i(z_k)^\top p+c_i(z_k)\ge 0$,
-donde $z_{k,j}$ es la componente $j$ del punto actual. Para las dos cotas del
-ángulo:
-\[
-\begin{aligned}
-  c_1:&\quad (1,0,0)\,p+(z_{k,1}+1)\ge 0
-  &&\Longrightarrow\quad p_1+z_{k,1}+1\ge 0
-  &&\Longrightarrow\quad p_1\ge -1-z_{k,1},\\
-  c_2:&\quad (-1,0,0)\,p+(1-z_{k,1})\ge 0
-  &&\Longrightarrow\quad -p_1+1-z_{k,1}\ge 0
-  &&\Longrightarrow\quad p_1\le 1-z_{k,1}.
-\end{aligned}
-\]
-Con $c_3,c_4$ (diámetro) y $c_5,c_6$ (distancia) se obtiene lo mismo para $p_2$
-y $p_3$. En total,
-\begin{equation}\label{eq:sqp_cotas}
-  -1-z_{k,j}\ \le\ p_j\ \le\ 1-z_{k,j},\qquad j=1,2,3.
-\end{equation}
-Al sumar $z_{k,j}$ en las tres partes de~\eqref{eq:sqp_cotas} se obtiene
-$-1\le z_{k,j}+p_j\le 1$: el paso no puede sacar al nuevo punto del cubo. Por
-ejemplo, si $z_{k,1}=0.4$, entonces $-1.4\le p_1\le 0.6$.
-
-\paragraph{Dos observaciones sobre el problema.}
-Primera: si se toma $W_k=G$, la Hessiana exacta~\eqref{eq:hess_L}, el
-subproblema es el problema original escrito en términos de $p$, porque para
-una función cuadrática
-$f_n(z_k+p)=f_n(z_k)+\nabla f_n(z_k)^\top p+\tfrac12 p^\top G\,p$. En ese caso SQP
-no simplifica nada: habría que resolver un programa cuadrático no convexo.
-Segunda: los métodos SQP prácticos reemplazan $W_k$ por una aproximación
-cuasi-Newton $B_k$ definida positiva, por ejemplo con la actualización
-BFGS. Entonces cada subproblema es un programa
-cuadrático \emph{estrictamente convexo} con cotas, que tiene solución única y
-puede resolverse con el método de conjunto activo del curso.
-Así, SQP convierte el problema no convexo en una sucesión de problemas
-convexos.
-
-Además, si $z_k\in\Omega$, entonces $z_k+p_k\in\Omega$ por~\eqref{eq:sqp_cotas}
-y, como $\Omega$ es convexo, $z_k+\alpha p_k\in\Omega$ para todo
-$\alpha\in[0,1]$. Todas las iteraciones son factibles, y la búsqueda lineal
-puede hacerse directamente sobre $f_n$ con la condición de decrecimiento
-suficiente, o condición de Armijo, vista en el curso con los métodos de
-búsqueda lineal:
-\[
-  f_n(z_k+\alpha\,p_k)\le f_n(z_k)+c\,\alpha\,\nabla f_n(z_k)^\top p_k,
-  \qquad c\in(0,1).
-\]
-Con el método de retroceso (\emph{backtracking}) se empieza con $\alpha=1$ y se
-multiplica $\alpha$ por un número $\rho\in(0,1)$ hasta que se cumpla esta
-desigualdad. No hace falta una función de mérito que penalice la violación de
-las restricciones, porque ningún punto de prueba sale del cubo. La dirección $p_k$ es de descenso: como $p=0$ es factible
-para el subproblema, el valor óptimo cumple
-$\nabla f_n(z_k)^\top p_k+\tfrac12 p_k^\top B_k p_k\le 0$, y entonces
-$\nabla f_n(z_k)^\top p_k\le-\tfrac12 p_k^\top B_k p_k<0$ si $p_k\ne 0$. Si
-$p_k=0$, las condiciones KKT del subproblema en $p=0$ coinciden con
-\eqref{eq:kkt_est}--\eqref{eq:kkt_comp}, y $z_k$ es un punto KKT del
-problema.
-
-\paragraph{Por qué es apropiado.}
-Es el método general del curso para problemas de NLP con restricciones de
-desigualdad, y no supone convexidad cuando se usa una aproximación $B_k$
-definida positiva. Aprovecha que las restricciones son lineales y que el
-punto inicial factible es inmediato. Además, las hipótesis del resultado que
-garantiza que el subproblema identifica el conjunto activo correcto cerca de
-una solución (teorema de Robinson) se pueden verificar en este problema: la LICQ se cumple en todo
-punto (Proposición~2); y las condiciones suficientes de segundo orden y la
-complementariedad estricta se pueden comprobar en cada solución que se
-obtenga (Sección~\ref{subsec:segundo_orden}).
-
-\paragraph{Condiciones que requiere.}
-Funciones $f_n$ y $c_i$ dos veces continuamente diferenciables, lo cual se
-cumple; aproximaciones $B_k$ definidas positivas, como se explica en el párrafo
-siguiente; y, para la convergencia local rápida, las
-hipótesis del párrafo anterior.
-
-\paragraph{Información que necesita.}
-Valores de $f_n$ y su gradiente exacto~\eqref{eq:grad_f1}--\eqref{eq:grad_f2};
-los gradientes de las restricciones, que son constantes; un punto inicial
-$z_0\in\Omega$ y una matriz inicial $B_0$ definida positiva. No necesita la
-Hessiana: $B_k$ se construye con diferencias de gradientes. Como las
-restricciones son lineales, el vector que usa la actualización es
-$y_k=\nabla f_n(z_{k+1})-\nabla f_n(z_k)=G\,s_k$, con $s_k=z_{k+1}-z_k$.
-La fórmula BFGS mantiene $B_{k+1}$ definida positiva solo si se cumple la
-condición de curvatura $s_k^\top y_k>0$, que puede fallar en funciones no
-convexas. Aquí $s_k^\top y_k=s_k^\top G\,s_k$, que es negativo cuando el paso se
-mueve principalmente en $z_1$ o en $z_3$. Como su signo no depende de la
-longitud del paso, no se puede corregir con la búsqueda lineal. En esos pasos
-se conservará la matriz anterior, $B_{k+1}=B_k$.
-
-\paragraph{Ventajas y limitaciones.}
-Ventajas: es un método estudiado en el curso y de uso general; con búsqueda
-lineal, está diseñado para converger a puntos KKT desde puntos iniciales
-alejados de la solución; y entrega los multiplicadores, con
-los que se pueden revisar las condiciones de segundo orden en el punto final. Limitaciones: es un método local, y la
-solución a la que converge depende de $z_0$, por lo que debe ejecutarse desde
-varios puntos iniciales; una matriz $B_k$ definida positiva no puede
-representar la curvatura negativa de $G$ en las direcciones de $z_1$ y $z_3$,
-y en pasos dominados por esas direcciones $s_k^\top y_k=s_k^\top G s_k<0$, lo
-que obliga a omitir la actualización en esos pasos y puede hacer más lenta la
-convergencia; y un punto KKT de tipo silla es un punto fijo del método si se
-inicia exactamente en él.
-
-\paragraph{Dificultades posibles.}
-Elegir puntos iniciales que permitan llegar a todas las soluciones locales;
-fijar las tolerancias de parada; y el caso degenerado mencionado antes.
-
-% ---------------------------------------------------------------------
-\subsection{Comparación de los algoritmos}\label{subsec:comparacion}
-
-La Tabla~\ref{tab:comparacion} resume el análisis anterior.
-
-\begin{table}[H]
-\centering
-\footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}
-                  >{\raggedright\arraybackslash}p{2.3cm}
-                  >{\raggedright\arraybackslash}p{2.2cm}
-                  >{\raggedright\arraybackslash}p{2.1cm}
-                  >{\raggedright\arraybackslash}p{2.6cm}
-                  >{\raggedright\arraybackslash}p{3.2cm}@{}}
-\toprule
-Método & Visto en el curso & Requiere convexidad & Información & Qué garantiza &
-Limitación principal aquí\\
-\midrule
-Métodos sin restricciones &
-Sí & --- & $\nabla f_n$, $\nabla^2 f_n$ & Nada: ignoran las
-cotas & El problema sin cotas no está acotado\\[4pt]
-Enumeración de conjuntos activos y sistema KKT &
-Sí (solución directa del sistema KKT) & No & $G$, $c^{(n)}$ &
-Todos los puntos KKT; óptimo global & $3^m$ combinaciones; solo problemas
-cuadráticos muy pequeños\\[4pt]
-Conjunto activo para QP &
-Sí (caso convexo) & Sí, como se vio & $G$, $c^{(n)}$ &
-Punto KKT (global si es convexo) & El algoritmo del curso es para el caso
-convexo\\[4pt]
-Punto interior &
-Sí (caso convexo) & Sí, como se vio & $G$, $c^{(n)}$ &
-Punto KKT (global si es convexo) & Puede acercarse a puntos de silla; no
-identifica el conjunto activo exacto\\[4pt]
-SQP con BFGS &
-Sí & No ($B_k$ definida positiva) & $f_n$, $\nabla f_n$ & Punto KKT, con
-multiplicadores & Local; depende del punto inicial\\
-\bottomrule
-\end{tabular}
-\caption{Comparación de los algoritmos analizados para el
-problema~\eqref{eq:Pmin}.}
-\label{tab:comparacion}
-\end{table}
-
-Dos conclusiones se siguen de la comparación. Primero, ningún método iterativo
-garantiza el óptimo global, porque todos convergen a puntos KKT y el problema
-no es convexo; la garantía global solo la da la enumeración, que es posible por
-el tamaño del problema. Segundo, entre los métodos iterativos, los que
-suponen convexidad (conjunto activo y punto interior, tal como se vieron en
-el curso) no se pueden aplicar sin modificaciones, mientras que SQP con una
-matriz $B_k$ definida positiva sí admite la no convexidad.
-
-% ---------------------------------------------------------------------
-\subsection{Algoritmos seleccionados}\label{subsec:seleccion}
-
-Para la tercera entrega se seleccionan dos algoritmos, que cumplen papeles
-distintos y complementarios.
-
-\paragraph{1. SQP con búsqueda lineal y actualización BFGS, desde varios
-puntos iniciales.}
-Es el algoritmo principal. Se elige por las siguientes propiedades del
-problema:
-\begin{itemize}
-  \item las funciones son suaves y sus gradientes se conocen de forma exacta,
-  que es la información que el método necesita;
-  \item las restricciones son lineales, de modo que los subproblemas las
-  representan sin error y las iteraciones son factibles;
-  \item la función objetivo no es convexa, y SQP con $B_k$ definida positiva no
-  necesita convexidad, a diferencia del método de conjunto activo y del de
-  punto interior en la forma vista en el curso;
-  \item la LICQ se cumple en todo punto, y las condiciones suficientes de
-  segundo orden se pueden comprobar en cada solución obtenida; estas son las
-  hipótesis de la teoría de convergencia local del método;
-  \item integra herramientas ya estudiadas: la actualización BFGS, la búsqueda
-  lineal con la condición de Armijo y el método de conjunto activo para los
-  subproblemas convexos.
+\paragraph{Método que hay detrás.}
+SLSQP (\emph{Sequential Least SQuares Programming}) es la implementación de
+Kraft (1988) de un método SQP. Coincide con el Algoritmo~1 en la estructura:
+en cada iteración resuelve un subproblema cuadrático con las restricciones
+linealizadas, usa una aproximación BFGS de la Hessiana de la función
+lagrangiana y determina el paso con una búsqueda lineal. Difiere en tres
+aspectos:
+\begin{itemize}[nosep]
+  \item \emph{Subproblema.} La aproximación se guarda factorizada,
+  $B_k=LDL^\top$, y el subproblema se reescribe como un problema de mínimos
+  cuadrados lineales con restricciones, que se resuelve con el algoritmo de
+  Lawson y Hanson. De ahí viene el nombre del método.
+  \item \emph{Actualización de $B_k$.} Usa una fórmula BFGS modificada que
+  mantiene $B_k$ definida positiva aunque falle la condición de curvatura, en
+  lugar de omitir la actualización.
+  \item \emph{Búsqueda lineal.} Usa una función de mérito con penalización
+  $\ell_1$ de las restricciones, necesaria en problemas con restricciones no
+  lineales. En este problema las cotas siempre se cumplen y la penalización
+  vale cero.
 \end{itemize}
-Como el método es local y el problema puede tener varias soluciones locales
-(Sección~\ref{subsec:segundo_orden}), se ejecutará desde varios puntos
-iniciales.
 
-\paragraph{2. Enumeración de conjuntos activos con solución directa del
-sistema KKT.}
-Es el método de referencia. Se elige porque el problema es cuadrático y muy
-pequeño, lo que permite calcular todos los puntos KKT y, con ellos, certificar
-el óptimo global y clasificar cada punto con las condiciones de segundo
-orden. No reemplaza al
-algoritmo principal, porque no es un método general de NLP, pero da la
-garantía global que ningún método iterativo puede dar en un problema no
-convexo.
+\paragraph{Decisiones de configuración.}
+Se entrega el gradiente exacto (\texttt{jac}), para que la biblioteca no lo
+aproxime por diferencias finitas y la comparación con el SQP propio sea justa.
+Las restricciones se pasan como cotas (\texttt{bounds}), no como restricciones
+generales. La tolerancia de parada \texttt{ftol}, que se aplica al cambio de la
+función objetivo, se fija en $10^{-12}$ en lugar del valor por defecto
+$10^{-6}$, porque $f_n$ toma valores del orden de $10^{-2}$; y
+\texttt{maxiter} se deja en $100$. El criterio de parada es distinto al del
+Algoritmo~1, de modo que el número de iteraciones de los dos métodos no es
+directamente comparable; lo que se compara es el punto final.
 
-\paragraph{Por qué no se seleccionan los demás.}
-El método de conjunto activo para programación cuadrática y los métodos de
-punto interior, en la forma estudiada en el curso, suponen convexidad, y
-adaptarlos a este problema exige modificaciones que están fuera del alcance
-del curso.
+\paragraph{Ventajas y limitaciones.}
+Es una implementación probada y de uso general, pero comparte la limitación
+principal del SQP propio: es un método local. Para comparar en igualdad de
+condiciones, los multiplicadores y el residuo KKT de sus puntos finales se
+calculan con~\eqref{eq:residuo}, igual que para el SQP propio.
