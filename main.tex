@@ -20,45 +20,65 @@
 \newpage
 
 %======================================================
-% CONTEXTO (se conserva de la primera entrega)
+% TERCERA ENTREGA: DOCUMENTO TÉCNICO
+% Cada sección indica el punto de las directrices que cubre.
+% Las cajas "Por escribir" (entorno pendiente) marcan lo que falta.
 %======================================================
 
+% --- Punto 2.1: descripción del problema, contexto y motivación ---
 \section{Descripción del problema}\label{sec:descripcion}
 
 \input{Secciones/1.Descripción}
 
-\section{Revisión de literatura}\label{sec:revision}
+\subsection{Antecedentes: el estudio de Lakdawala et al.\ (2025)}\label{sec:revision}
 
-\input{Secciones/2.Revisión}
+\input{Secciones/1.Antecedentes}
 
-%======================================================
-% SEGUNDA ENTREGA
-%======================================================
+% --- Punto 2.1: formulación definitiva y justificación de los cambios ---
+\section{Formulación matemática definitiva}\label{sec:reformulacion}
 
-% --- Punto 2.1 de las directrices ---
-\section{Revisión y ajuste de la formulación matemática}\label{sec:reformulacion}
+\input{Secciones/2.Formulación}
 
-\input{Secciones/3.Reformulacion}
+\subsection{Supuestos de modelación}\label{sec:supuestos}
 
-% --- Punto 2.2 de las directrices ---
-\section{Análisis de las condiciones de optimalidad KKT}\label{sec:kkt}
+\input{Secciones/2.Supuestos}
 
-\input{Secciones/4.KKT}
+% --- Apoyo del punto 2.5: propiedades teóricas (segunda entrega) ---
+\section{Propiedades teóricas del problema: condiciones de optimalidad KKT}\label{sec:kkt}
 
-% --- Punto 2.3 de las directrices ---
-\section{Selección y justificación de algoritmos de NLP}\label{sec:algoritmos}
+\input{Secciones/3.KKT}
 
-\input{Secciones/5.Algoritmos}
+% --- Punto 2.2 ---
+\section{Descripción del algoritmo de optimización}\label{sec:algoritmos}
 
-% --- Estrategia de solución para la tercera entrega ---
-\section{Estrategia de solución propuesta para la tercera entrega}\label{sec:estrategia}
+\input{Secciones/4.Algoritmos}
 
-\input{Secciones/6.Estrategia}
+\input{Secciones/4.Detalle}
 
-% --- Supuestos de modelación ---
-\section{Supuestos de modelación}\label{sec:supuestos}
+% --- Punto 2.3 ---
+\section{Implementación computacional}\label{sec:implementacion}
 
-\input{Secciones/7.Supuestos}
+\input{Secciones/5.Implementación}
+
+% --- Punto 2.4 ---
+\section{Presentación de resultados}\label{sec:resultados}
+
+\input{Secciones/6.Resultados}
+
+% --- Punto 2.5 ---
+\section{Verificación y análisis de la solución}\label{sec:verificacion}
+
+\input{Secciones/7.Verificación}
+
+% --- Punto 2.6 ---
+\section{Análisis complementario de los resultados}\label{sec:complementario}
+
+\input{Secciones/8.Complementario}
+
+% --- Punto 2.7 ---
+\section{Conclusiones}\label{sec:conclusiones}
+
+\input{Secciones/9.Conclusiones}
 
 %======================================================
 % REFERENCIAS
@@ -67,6 +87,6 @@
 \clearpage
 \section{Referencias bibliográficas}
 
-\input{Secciones/8.Referencias}
+\input{Secciones/10.Referencias}
 
 \end{document}

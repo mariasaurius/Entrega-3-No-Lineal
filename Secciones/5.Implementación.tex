@@ -1,0 +1,58 @@
+% =====================================================================
+% Sección 5. Implementación computacional
+% (punto 2.3 de las directrices de la tercera entrega)
+% El encabezado \section y la etiqueta sec:implementacion están en main.tex
+% =====================================================================
+\subsection{Lenguaje, bibliotecas y herramientas}\label{subsec:herramientas}
+
+\begin{pendiente}
+Lenguaje y versión, bibliotecas con su versión y su papel (cálculo numérico,
+contraste con SLSQP, gráficas), todas citadas en las referencias.
+\end{pendiente}
+
+\subsection{Organización del código}\label{subsec:organizacion}
+
+\begin{pendiente}
+Tabla archivo $\rightarrow$ contenido: modelo, enumeración de referencia, SQP
+propio, experimentos (tablas y figuras), \texttt{requirements.txt} y
+\texttt{README}. Enlace o ubicación del código entregado.
+\end{pendiente}
+
+\subsection{Modelo: variables, parámetros, función objetivo y restricciones}
+\label{subsec:impl_modelo}
+
+\begin{pendiente}
+Cómo se representan en el código las variables codificadas $z$, los
+coeficientes de la Tabla~\ref{tab:coef_cod}, la función $f_n$, las seis cotas
+y la conversión a unidades físicas~\eqref{eq:Tinv}.
+\end{pendiente}
+
+\subsection{Gradiente y Hessiana}\label{subsec:impl_gradiente}
+
+\begin{pendiente}
+Gradiente exacto $\nabla f_n(z)=Gz+c^{(n)}$ y Hessiana constante $G$;
+comprobación del gradiente (diferencias finitas o diferenciación automática) y
+error máximo obtenido.
+\end{pendiente}
+
+\subsection{Configuración y ejecución de los algoritmos}
+\label{subsec:impl_ejecucion}
+
+\begin{pendiente}
+Cómo se ejecuta cada método (enumeración, SQP propio, SLSQP) y qué registra
+cada ejecución. Instrucciones para reproducir los resultados.
+\end{pendiente}
+
+\subsection{Puntos iniciales}\label{subsec:puntos_iniciales}
+
+\begin{pendiente}
+Puntos iniciales usados (centro del cubo, los ocho vértices y puntos
+aleatorios) y justificación: el método es local y el problema no es convexo.
+\end{pendiente}
+
+\subsection{Tolerancias y criterios de parada}\label{subsec:impl_tolerancias}
+
+\begin{pendiente}
+Valores usados en las ejecuciones, en correspondencia con las
+Secciones~\ref{subsec:parada} y~\ref{subsec:parametros}.
+\end{pendiente}

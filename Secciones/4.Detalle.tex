@@ -1,0 +1,59 @@
+% =====================================================================
+% Sección 4 (continuación). Detalle del algoritmo implementado
+% (punto 2.2 de las directrices de la tercera entrega)
+% =====================================================================
+\subsection{Algoritmo SQP implementado}\label{subsec:sqp_impl}
+
+\begin{pendiente}
+Pseudocódigo completo del método, tal como quedó en el código, y explicación
+de cada paso:
+\begin{itemize}[nosep]
+  \item subproblema cuadrático convexo que se resuelve en cada
+  iteración~\eqref{eq:sqp_cotas} y método de conjunto activo con que se
+  resuelve;
+  \item dirección de búsqueda $p_k$ y tamaño del paso $\alpha_k$ (retroceso con
+  la condición de Armijo sobre $f_n$);
+  \item tratamiento de las restricciones (cotas lineales, iteraciones
+  factibles) y cálculo de los multiplicadores;
+  \item uso del gradiente exacto y de la aproximación $B_k$: matriz inicial
+  $B_0$, actualización BFGS y regla para omitirla cuando
+  $s_k^\top y_k\le 0$.
+\end{itemize}
+\end{pendiente}
+
+\subsection{Criterios de convergencia y condiciones de parada}
+\label{subsec:parada}
+
+\begin{pendiente}
+Criterio por paso pequeño ($\|p_k\|$ menor que la tolerancia), verificación del
+residuo KKT en el punto final y número máximo de iteraciones. Qué estado de
+terminación reporta el código en cada caso.
+\end{pendiente}
+
+\subsection{Parámetros de configuración}\label{subsec:parametros}
+
+\begin{pendiente}
+Tabla con cada parámetro, su valor y la razón de la elección: tolerancias,
+constante $c$ de Armijo, factor de retroceso $\rho$, $B_0$, máximo de
+iteraciones, tolerancia para declarar una cota activa y semilla de los puntos
+aleatorios.
+\end{pendiente}
+
+\subsection{Método de contraste: SLSQP de SciPy}\label{subsec:slsqp}
+
+\begin{pendiente}
+No basta con nombrar la función \texttt{scipy.optimize.minimize}: explicar el
+método que hay detrás (SQP de Kraft: aproximación BFGS de la Hessiana de la
+lagrangiana, subproblema resuelto como mínimos cuadrados con restricciones y
+búsqueda lineal con función de mérito) y las decisiones de configuración
+(gradiente exacto, cotas, tolerancia, máximo de iteraciones). Diferencias con
+la implementación propia.
+\end{pendiente}
+
+\subsection{Ventajas y limitaciones para este problema}\label{subsec:ventajas}
+
+\begin{pendiente}
+Síntesis breve de las ventajas y limitaciones de los métodos usados (SQP
+propio, enumeración de referencia y SLSQP), a partir de las
+Secciones~\ref{subsec:enumeracion}, \ref{subsec:sqp} y~\ref{subsec:comparacion}.
+\end{pendiente}

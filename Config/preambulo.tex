@@ -237,6 +237,27 @@ table-space-text-post = {+}
 }
 
 
+% Caja para marcar lo que falta por escribir (tercera entrega).
+% Cuando una subsección esté lista, se borra su caja. Para revisar que no
+% quede ninguna antes de entregar: buscar "\begin{pendiente}" en Secciones/.
+\newtcolorbox{pendiente}{
+    enhanced,
+    breakable,
+    colback=grisClaroUN!12,
+    colframe=grisOscuroUN,
+    colbacktitle=grisOscuroUN,
+    coltitle=white,
+    fonttitle=\AncizarSansSemiBold\small,
+    fontupper=\small,
+    title=Por escribir,
+    boxrule=0.6pt,
+    arc=2mm,
+    left=3mm,
+    right=3mm,
+    top=1.5mm,
+    bottom=1.5mm
+}
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % LISTINGS
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

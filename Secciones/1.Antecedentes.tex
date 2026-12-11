@@ -1,15 +1,15 @@
 La fuente principal de este trabajo es el artículo de Lakdawala et al.\ (2025), del cual se toman los datos, la definición de la eficiencia y los modelos que se usan como función objetivo. 
 
-\subsection{Antecedentes según Lakdawala et al.\ (2025)}
+\paragraph{Antecedentes según los autores.}
 
 En su revisión, los autores señalan que la eficiencia de las turbinas de impulso depende principalmente del diámetro del chorro, de la relación de velocidades, del número de álabes y del ángulo de incidencia del chorro. También indican que la metodología de superficie de respuesta ya se había usado para optimizar turbinas Turgo y otras turbinas hidráulicas de pequeña escala. Sin embargo, identifican dos vacíos: hay menos estudios sobre turbinas Turgo de eje vertical que sobre turbinas Pelton, y la distancia entre la boquilla y el álabe, que se relaciona con la expansión del chorro, no se había incluido como factor en estudios anteriores.
 
-\subsection{Lo que hicieron los autores}
+\paragraph{Lo que hicieron los autores.}
 
 Para cubrir esos vacíos, los autores construyeron rodetes Pelton y Turgo de eje vertical con álabes impresos en 3D, y realizaron 80 ensayos con una cabeza constante de 10~m. En los ensayos variaron el tipo de rodete, el número de boquillas (una o dos), el ángulo de la boquilla (90° a 95°), el diámetro de la boquilla (10 a 14~mm) y la distancia boquilla--álabe (40 a 60~mm). Con los resultados ajustaron un modelo cuadrático de superficie de respuesta, con un coeficiente de determinación ajustado de 0.9532 (Apéndice~A3, p.~1418), y obtuvieron una ecuación de la eficiencia para cada combinación de rodete y número de boquillas.
 
 Para encontrar la mejor configuración usaron la función de deseabilidad del programa Design Expert. La solución reportada para el rodete Turgo con dos boquillas fue $\alpha = 95^\circ$, $d_j = 14$~mm y $N_{sod} = 40$~mm, con una eficiencia predicha de $66.19$\,\% (Lakdawala et al., 2025, Tabla~8, p.~1409).
 
-\subsection{Elementos tomados para la formulación}
+\paragraph{Elementos tomados para la formulación.}
 
 De Lakdawala et al.\ (2025) se toman la definición de la eficiencia hidráulica, los rangos de las variables de decisión y los modelos cuadráticos para el rodete Turgo con una y dos boquillas, que se usan como función objetivo. 
