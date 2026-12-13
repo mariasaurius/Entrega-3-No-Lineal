@@ -4,8 +4,7 @@
 % Describe solo los métodos que se usan. La comparación con los métodos
 % descartados (sin restricciones, conjunto activo puro, punto interior)
 % está en la segunda entrega y en el historial de git (commit ea43977).
-% La descripción de SLSQP corresponde a SciPy 1.18.1 (código fuente
-% scipy/optimize/src/slsqp.c y scipy/optimize/_slsqp_py.py).
+% La descripción de SLSQP corresponde a SciPy 1.18.1.
 % El encabezado \section y la etiqueta sec:algoritmos están en main.tex
 % =====================================================================
 El problema~\eqref{eq:Pmin} se resuelve con dos métodos que cumplen papeles
@@ -56,13 +55,8 @@ SLSQP (\emph{Sequential Least SQuares Programming}) es el método SQP de
 Kraft (1988). Se usa con la función \texttt{minimize} del módulo
 \texttt{scipy.optimize}, con el método \texttt{SLSQP} (Virtanen et al., 2020).
 Lo que sigue describe lo que hace esa función en la versión~1.18.1 de SciPy,
-con la que se obtuvieron los resultados. La documentación de la función
-describe las pruebas de parada solo de forma general y no da las constantes
-internas, de modo que la descripción se apoya en el código fuente de esa
-versión (archivos \texttt{slsqp.c}, \texttt{nnls.c} y
-\texttt{\_slsqp\_py.py} de la carpeta \texttt{scipy/optimize} del repositorio
-\url{https://github.com/scipy/scipy}, etiqueta \texttt{v1.18.1}). En otras
-versiones estos detalles pueden cambiar.
+con la que se obtuvieron los resultados. En otras versiones algunos detalles
+pueden cambiar.
 
 \paragraph{Principio matemático.}
 En un punto KKT se cumplen la estacionariedad~\eqref{eq:kkt_est} y la
