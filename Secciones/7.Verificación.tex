@@ -2,60 +2,317 @@
 % Sección 7. Verificación y análisis de la solución
 % (punto 2.5 de las directrices de la tercera entrega)
 % El encabezado \section y la etiqueta sec:verificacion están en main.tex
+% Los números salen de Codigo/resultados/ (resumen.txt y los CSV).
 % =====================================================================
+Esta sección revisa qué tan confiable es la solución de la
+Tabla~\ref{tab:solucion}. La verificación no depende de SciPy: usa solo el
+gradiente exacto y la matriz $G$, con las funciones de \texttt{modelo.py}.
+Salvo que se diga otra cosa, los números corresponden a la solución con dos
+boquillas, $z^*=(-1,\,-0.665420,\,-1)$.
+
 \subsection{Factibilidad}\label{subsec:ver_factibilidad}
 
-\begin{pendiente}
-Cumplimiento de las seis cotas en la solución y en todos los iterados.
-\end{pendiente}
+La solución cumple las seis cotas: $z_1^*=-1$ y $z_3^*=-1$ están en su cota
+inferior y $z_2^*=-0.665420$ está en el interior del intervalo $[-1,1]$. En
+unidades físicas, $\alpha^*=90^\circ$, $d_j^*=10.67$~mm y
+$N_{sod}^*=40$~mm están dentro de los rangos ensayados. La violación de las
+cotas es cero en los 58 puntos finales y también en todos los puntos
+intermedios de las 58 trayectorias. Era lo esperado: SLSQP trata las cotas
+dentro del subproblema, de modo que nunca evalúa la función fuera del cubo
+(Sección~\ref{subsec:sqp}). Esto importa en este problema, porque el modelo
+no es válido fuera del rango ensayado.
 
 \subsection{Condiciones KKT en la solución}\label{subsec:ver_kkt}
 
-\begin{pendiente}
-Evaluación numérica de~\eqref{eq:kkt_est}--\eqref{eq:kkt_comp} en la solución:
-estacionariedad, factibilidad, signo de los multiplicadores y
-complementariedad, con los residuos obtenidos.
-\end{pendiente}
+El gradiente de la función objetivo en la solución es
+\[
+  \nabla f_2(z^*)=Gz^*+c^{(2)}=(0.041103,\ 0,\ 0.018428)^\top ,
+\]
+con la segunda componente igual a cero salvo redondeo (menor que $10^{-12}$).
+La Tabla~\ref{tab:ver_kkt} compara este gradiente con las cuatro condiciones
+KKT~\eqref{eq:kkt_est}--\eqref{eq:kkt_comp}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.1cm}
+                  >{\raggedright\arraybackslash}p{6.9cm}
+                  >{\raggedright\arraybackslash}p{5cm}@{}}
+\toprule
+Condición & Qué se comprueba & Resultado\\
+\midrule
+Estacionariedad~\eqref{eq:kkt_est} &
+En la variable libre, $\partial f_2/\partial z_2=0$. En las variables que
+están en su cota inferior, el multiplicador es la derivada:
+$\lambda_1=\partial f_2/\partial z_1$ y $\lambda_5=\partial f_2/\partial z_3$ &
+$|\partial f_2/\partial z_2|<10^{-12}$; $\lambda_1=0.041103$,
+$\lambda_5=0.018428$\\[3pt]
+Factibilidad~\eqref{eq:kkt_fact} & Las seis cotas & Violación igual a cero\\[3pt]
+Signo de los multiplicadores~\eqref{eq:kkt_dual} & $\lambda_i\ge 0$ &
+$\lambda_1>0$, $\lambda_5>0$ y los otros cuatro valen cero\\[3pt]
+Complementariedad~\eqref{eq:kkt_comp} & $\lambda_i\,c_i(z^*)=0$ &
+Se cumple: los multiplicadores distintos de cero son los de las dos cotas
+activas, donde $c_1(z^*)=c_5(z^*)=0$\\
+\bottomrule
+\end{tabular}
+\caption{Condiciones KKT en la solución con dos boquillas.}
+\label{tab:ver_kkt}
+\end{table}
+
+El residuo KKT~\eqref{eq:residuo} resume estas comprobaciones en un número.
+En las 27 ejecuciones que terminan en este punto, el mayor residuo fue
+$3.81\times10^{-13}$, siete órdenes de magnitud por debajo de la tolerancia
+$\varepsilon_{\mathrm{KKT}}=10^{-6}$. Con una boquilla, el mayor residuo de
+las 29 ejecuciones fue $7.81\times10^{-15}$. Los 58 puntos finales son, por
+lo tanto, puntos KKT con precisión de máquina o cercana a ella.
+
+Las dos cotas activas tienen multiplicador positivo, así que se cumple la
+\emph{complementariedad estricta}. Esto es lo que permite aplicar la forma
+sencilla de las condiciones de segundo orden en la
+Sección~\ref{subsec:ver_teoria}.
 
 \subsection{Multiplicadores de Lagrange y restricciones activas}
 \label{subsec:ver_multiplicadores}
 
-\begin{pendiente}
-Cotas activas, valor de cada multiplicador y su interpretación como
-sensibilidad de la eficiencia al relajar la cota, recordando que el modelo no
-es válido fuera del rango ensayado.
-\end{pendiente}
+En la solución están activas dos cotas: el ángulo en $90^\circ$ y la
+distancia en $40$~mm. El diámetro no toca ninguna de sus cotas.
+
+Un multiplicador mide cuánto mejoraría el valor óptimo si su cota se
+relajara un poco (Nocedal y Wright, 2006, Sección~12.8). Aquí $\lambda_1$ es
+el aumento de la eficiencia predicha por cada unidad codificada que se
+permitiera bajar el ángulo, y $\lambda_5$ es lo mismo para la distancia. Para
+leerlos en unidades físicas se dividen entre la escala de la codificación
+($2.5^\circ$ y $10$~mm por unidad codificada) y se multiplican por 100 para
+pasar a puntos porcentuales (Tabla~\ref{tab:sensibilidad}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llcc@{}}
+\toprule
+$n$ & Cota activa & Multiplicador & Sensibilidad de la eficiencia\\
+\midrule
+1 & $\alpha\ge 90^\circ$ & $\lambda_1=0.04059$ & $1.62$ puntos por grado\\
+1 & $N_{sod}\ge 40$~mm & $\lambda_5=0.01971$ & $0.20$ puntos por milímetro\\
+2 & $\alpha\ge 90^\circ$ & $\lambda_1=0.04110$ & $1.64$ puntos por grado\\
+2 & $N_{sod}\ge 40$~mm & $\lambda_5=0.01843$ & $0.18$ puntos por milímetro\\
+\bottomrule
+\end{tabular}
+\caption{Multiplicadores en el óptimo global y su lectura en unidades
+físicas.}
+\label{tab:sensibilidad}
+\end{table}
+
+La lectura tiene tres partes.
+\begin{itemize}[nosep]
+  \item \emph{El ángulo es la restricción que más limita.} Un grado de ángulo
+  vale entre ocho y nueve veces más que un milímetro de distancia. Con dos boquillas,
+  el modelo predice $1.64$ puntos de eficiencia por cada grado por debajo de
+  $90^\circ$.
+  \item \emph{El diámetro no limita.} Su multiplicador es cero: el óptimo en
+  diámetro está dentro del rango, y ampliar ese rango no cambiaría la
+  solución.
+  \item \emph{No es una recomendación de salir del rango.} El multiplicador
+  es una derivada del modelo en el borde. El modelo se ajustó con ensayos
+  entre $90^\circ$ y $95^\circ$ y entre $40$ y $60$~mm, y no dice nada
+  confiable fuera de ahí. Lo que sí indica es dónde valdría la pena ensayar:
+  ángulos menores que $90^\circ$ y distancias menores que $40$~mm.
+\end{itemize}
 
 \subsection{Convergencia y criterios de parada}\label{subsec:ver_convergencia}
 
-\begin{pendiente}
-Qué criterio detuvo cada ejecución, comportamiento observado de la
-convergencia y efecto de las actualizaciones BFGS omitidas.
-\end{pendiente}
+\paragraph{Criterio de parada.}
+Las 58 ejecuciones terminaron con el estado~0 de SciPy, ninguna por el límite
+de iteraciones: la más larga usó 17 de las 100 permitidas. Todas pararon con
+la prueba anterior a la búsqueda lineal,
+$|\nabla f_n(z_k)^\top p_k|<10^{-12}$ (Sección~\ref{subsec:impl_ejecucion}).
+Como se explicó en la Sección~\ref{subsec:sqp}, el estado~0 no demuestra por
+sí solo que el punto sea KKT. Lo que lo demuestra es la verificación de la
+Sección~\ref{subsec:ver_kkt}.
+
+\paragraph{Comportamiento observado.}
+La ejecución desde el centro (Tabla~\ref{tab:historial}) muestra tres etapas,
+que se repiten en las Figuras~\ref{fig:evol1} y~\ref{fig:evol2}.
+\begin{enumerate}[nosep]
+  \item \emph{Arranque lento (iteraciones 1 a 3).} Con $B_0=I$, el primer
+  paso es $-\nabla f_n(z_0)$, de longitud $0.03$, cuando el cubo mide 2 de
+  lado. La matriz identidad supone una curvatura igual a 1 y la de $f_n$ es
+  del orden de $10^{-2}$, así que el modelo cuadrático es demasiado
+  prudente. La actualización de $B_k$ lo corrige, y los pasos crecen unas
+  cinco veces en cada iteración.
+  \item \emph{Identificación de las cotas activas (iteraciones 4 a 7).} El
+  ángulo llega a su cota en la iteración~4 y la distancia en la~7. Ninguna de
+  las dos vuelve a salir de su cota.
+  \item \emph{Ajuste del diámetro (iteraciones 8 a 12).} Con dos cotas fijas,
+  el problema que queda tiene una sola variable, el diámetro, y en ella la
+  curvatura es positiva ($G_{22}=0.005616$). Al principio $B_k$ todavía
+  supone más curvatura de la real en esa dirección y los pasos son cortos. En
+  cada iteración la actualización acerca esa curvatura a $G_{22}$, y el
+  último paso lleva el residuo de $2\times10^{-4}$ a cero.
+\end{enumerate}
+El valor de la función objetivo bajó en todas las iteraciones de todas las
+ejecuciones, y la búsqueda lineal aceptó siempre el paso completo.
+
+\paragraph{Relación con la teoría de convergencia.}
+Los resultados de convergencia superlineal de los métodos quasi-Newton
+suponen una Hessiana definida positiva en la solución, y aquí $G$ es
+indefinida (Sección~\ref{subsec:sqp}). Aun así el final es rápido, y la razón
+es la tercera etapa: una vez fijas las dos cotas, el método trabaja en la
+única dirección donde la curvatura es positiva, y en una sola variable la
+actualización BFGS reproduce la curvatura exacta de una función cuadrática.
+La teoría no lo garantizaba para este problema; se observó en las
+ejecuciones.
 
 \subsection{Relación con las propiedades teóricas del problema}
 \label{subsec:ver_teoria}
 
-\begin{pendiente}
-Contraste con la Sección~\ref{sec:kkt}: LICQ, no convexidad, condiciones
-suficientes de segundo orden en cada punto obtenido
-(Sección~\ref{subsec:segundo_orden}).
-\end{pendiente}
+La Tabla~\ref{tab:ver_teoria} contrasta los resultados con las propiedades
+obtenidas en la segunda entrega (Sección~\ref{sec:kkt}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.2cm}
+                  >{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+Propiedad teórica & Lo que muestran los resultados\\
+\midrule
+La LICQ se cumple en todo punto factible, de modo que toda solución local es
+un punto KKT (Sección~\ref{subsec:licq}) &
+Las soluciones encontradas son puntos KKT, y sus multiplicadores quedan
+determinados de forma única por el gradiente\\[3pt]
+El problema no es convexo: $G$ es indefinida
+(Sección~\ref{subsec:convexidad}) &
+Hay más de un mínimo local para cada $n$ (KKT1 y KKT2) y un punto KKT que no
+es mínimo (KKT3). SLSQP llega a dos puntos distintos según el punto
+inicial\\[3pt]
+En toda solución local el ángulo y la distancia están en una cota
+(Sección~\ref{subsec:segundo_orden}) &
+En los cuatro mínimos locales, $z_1=\pm1$ y $z_3=-1$. En KKT3 el ángulo está
+en el interior, y por eso no es un mínimo\\[3pt]
+El diámetro sí puede quedar en el interior
+(Sección~\ref{subsec:segundo_orden}) &
+En el óptimo global el diámetro es intermedio: $11.68$~mm con una boquilla y
+$10.67$~mm con dos\\[3pt]
+Un vértice con los tres multiplicadores positivos es un mínimo local estricto
+(Sección~\ref{subsec:segundo_orden}) &
+Es el caso de KKT2, con $\lambda_2$, $\lambda_3$ y $\lambda_5$ positivos
+(Tabla~\ref{tab:kkt_mult})\\
+\bottomrule
+\end{tabular}
+\caption{Propiedades teóricas del problema y lo que se observa en los
+resultados.}
+\label{tab:ver_teoria}
+\end{table}
+
+\paragraph{Condiciones de segundo orden en la solución.}
+En $z^*$ las cotas activas son las del ángulo y la distancia, ambas con
+multiplicador positivo. Según la Tabla~\ref{tab:cono}, las direcciones del
+cono crítico son $w=(0,w_2,0)^\top$, y en ellas
+\[
+  w^\top G\,w=G_{22}\,w_2^2=0.005616\,w_2^2>0\qquad\text{si } w_2\ne 0 .
+\]
+Se cumplen las condiciones suficientes de segundo orden, y $z^*$ es un
+mínimo local estricto de $f_2$. El mismo cálculo vale para el óptimo con una
+boquilla, porque $G$ no depende de $n$.
+
+\paragraph{El punto KKT3.}
+En KKT3 la variable libre es el ángulo, y $G_{11}=-0.022634<0$: al mover el
+ángulo en cualquiera de los dos sentidos la eficiencia aumenta. Es un punto
+KKT que no es mínimo, justo el tipo de punto que un método basado solo en las
+condiciones de primer orden no distingue. Ninguna de las 58 ejecuciones
+terminó allí. Tiene sentido: es un punto del que la función objetivo se aleja
+al bajar, y SLSQP solo se quedaría en él si empezara exactamente ahí.
 
 \subsection{¿Mínimo local o global?}\label{subsec:ver_global}
 
-\begin{pendiente}
-Criterio de éxito definido en la segunda entrega: todas las ejecuciones de SQP
-terminan en puntos de la lista de referencia y la mejor coincide con el óptimo
-global certificado por la enumeración. Argumento de por qué la enumeración
-certifica la globalidad.
-\end{pendiente}
+SLSQP solo garantiza, en el mejor caso, un punto KKT, y las condiciones de
+segundo orden solo dicen que $z^*$ es un mínimo \emph{local}. El argumento
+para afirmar que es \emph{global} viene del método de referencia, y tiene
+tres pasos.
+\begin{enumerate}[nosep]
+  \item \emph{El mínimo global existe y es un punto KKT.} El conjunto
+  factible es compacto y $f_n$ es continua, así que el mínimo global existe.
+  Como la LICQ se cumple en todo punto, ese mínimo cumple las condiciones
+  KKT.
+  \item \emph{La enumeración encuentra todos los puntos KKT.} Todo punto KKT
+  tiene alguna de las 27 combinaciones de cotas. En cada combinación la
+  estacionariedad es un sistema lineal, y los siete determinantes de las
+  matrices $G_{FF}$ son distintos de cero
+  (Sección~\ref{subsec:enumeracion}), de modo que cada sistema tiene una
+  única solución. No puede quedar ningún punto KKT fuera de la lista.
+  \item \emph{El mejor de la lista es el mínimo global.} El mínimo global
+  está en la lista, y es el de menor $f_n$: KKT1.
+\end{enumerate}
+La diferencia con el segundo mejor punto es amplia: $3.16$ puntos de
+eficiencia con una boquilla y $3.48$ con dos (Tabla~\ref{tab:kkt_ref}). No
+es una diferencia que el redondeo pueda invertir.
+
+El criterio de éxito definido en la segunda entrega se cumple para $n=1$ y
+para $n=2$: las 58 ejecuciones de SLSQP terminan en un punto de la lista de
+referencia, y la mejor de cada grupo coincide con el óptimo global
+certificado. Los dos métodos son independientes (uno es iterativo y de
+biblioteca, el otro es directo y de código propio) y llegan al mismo punto
+con diferencias del orden de $10^{-16}$.
+
+Queda la comparación entre los dos números de boquillas. Como $n$ solo toma
+dos valores, se resolvieron los dos problemas y se compararon los óptimos
+globales: $71.90$\,\% con dos boquillas frente a $69.41$\,\% con una. La
+solución con dos boquillas es entonces el óptimo global del problema
+completo.
 
 \subsection{Limitaciones y fuentes de error numérico}\label{subsec:ver_limitaciones}
 
-\begin{pendiente}
-Limitaciones de la solución (óptimo del modelo empírico, no de la turbina
-física; supuestos de la Sección~\ref{sec:supuestos}) y fuentes de error
-numérico (coeficientes con seis decimales, tolerancias, aritmética de punto
-flotante).
-\end{pendiente}
+\paragraph{Limitaciones de la solución.}
+\begin{itemize}[nosep]
+  \item \emph{Es el óptimo del modelo, no de la turbina.} La función
+  objetivo es un polinomio ajustado a ensayos
+  (Sección~\ref{sec:supuestos}). El valor $71.90$\,\% es una predicción, y
+  solo un ensayo en esa configuración puede confirmarlo.
+  \item \emph{La solución está en el borde del rango.} Dos de las tres
+  variables quedan en una cota. Un modelo de superficie de respuesta predice
+  peor en los bordes de la región ensayada que en el centro, así que la
+  predicción en $z^*$ es menos segura que cerca de $z=0$.
+  \item \emph{El diámetro óptimo no se ensayó.} Solo se ensayaron diámetros
+  de 10, 12 y 14~mm. El valor de $10.67$~mm es una interpolación del modelo
+  (Sección~\ref{subsec:comp_diametros}).
+  \item \emph{La curvatura negativa puede ser un efecto del ajuste.} El
+  modelo predice que la eficiencia tiene un mínimo, y no un máximo, respecto
+  al ángulo y a la distancia. Eso empuja las soluciones a los bordes. Con los
+  datos disponibles no se puede saber si es un comportamiento de la turbina o
+  una consecuencia de ajustar un polinomio de grado dos.
+  \item \emph{Los coeficientes se tomaron como fijos.} No se consideró la
+  incertidumbre con que fueron estimados, y la cabeza se mantuvo constante en
+  10~m.
+\end{itemize}
+
+\paragraph{Fuentes de error numérico.}
+\begin{itemize}[nosep]
+  \item \emph{Redondeo de los coeficientes.} El artículo da los coeficientes
+  con seis decimales, es decir, con un error de hasta $5\times10^{-7}$ en
+  cada uno. El modelo tiene diez términos y $|z_j|\le 1$, de modo que el
+  error en la eficiencia es a lo sumo $5\times10^{-6}$, o $0.0005$ puntos
+  porcentuales. El diámetro óptimo es más sensible, porque se obtiene al
+  dividir entre $G_{22}$, que es pequeño: el error en $z_2^*$ puede llegar a
+  unos $5\times10^{-4}$, que equivale a cerca de $0.001$~mm. Ninguno de los
+  dos afecta las cifras reportadas.
+  \item \emph{Aritmética de punto flotante.} Los cálculos se hacen con unos
+  16 dígitos. El problema es muy pequeño y los sistemas lineales de la
+  enumeración son de tamaño 3 o menor, con determinantes lejos de cero. La
+  forma matricial y el polinomio término a término coinciden hasta
+  $2.2\times10^{-16}$ (Sección~\ref{subsec:impl_modelo}).
+  \item \emph{Tolerancias.} El punto final de SLSQP depende de
+  \texttt{ftol}. Con el valor usado, $10^{-12}$, el residuo KKT es menor que
+  $10^{-12}$; con el valor por defecto no se habría llegado a puntos KKT en
+  todas las ejecuciones (Sección~\ref{subsec:comp_algoritmos}). Las
+  tolerancias de la verificación están muy por debajo de las diferencias
+  entre los puntos de la lista de referencia
+  (Sección~\ref{subsec:impl_tolerancias}).
+  \item \emph{Variables activas que no quedan exactamente en la cota.} SLSQP
+  deja algunas a una distancia de la cota menor que $10^{-10}$. Por eso se
+  usa la tolerancia de cota activa de $10^{-8}$; sin ella, esas variables se
+  tomarían como libres y el residuo se calcularía mal.
+\end{itemize}
+El error numérico es, en resumen, varios órdenes de magnitud menor que la
+incertidumbre del modelo. La confianza en la solución está limitada por el
+modelo empírico, no por el cálculo.

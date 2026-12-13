@@ -2,43 +2,282 @@
 % Sección 6. Presentación de resultados
 % (punto 2.4 de las directrices de la tercera entrega)
 % El encabezado \section y la etiqueta sec:resultados están en main.tex
-% Todos los números de esta sección deben salir del código entregado.
+% Todos los números salen de Codigo/resultados/ (resumen.txt y los CSV).
+% Las figuras son copias de Codigo/resultados/*.pdf en Imágenes/.
 % =====================================================================
+Esta sección presenta lo que produjo el código, en el orden en que se
+ejecuta: primero los puntos KKT del método de referencia, después las
+ejecuciones de SLSQP y, al final, la solución del problema. Todas las
+eficiencias son valores predichos por el modelo. El análisis de estos
+resultados está en la Sección~\ref{sec:verificacion}.
+
 \subsection{Puntos KKT de referencia}\label{subsec:res_referencia}
 
-\begin{pendiente}
-Tabla, para $n=1$ y $n=2$, de los puntos KKT obtenidos con la enumeración de
-los 27 conjuntos activos: punto $z$, cotas activas, multiplicadores, valor de
-$\eta_n$ y clasificación con las condiciones de segundo orden.
-\end{pendiente}
+La enumeración revisó las 27 combinaciones de cotas para cada número de
+boquillas. Con una boquilla, 14 combinaciones dieron un punto no factible, 10
+dieron un multiplicador negativo y 3 son puntos KKT. Con dos boquillas las
+cifras son 16, 8 y 3. La Tabla~\ref{tab:kkt_ref} muestra los seis puntos KKT.
 
-\subsection{Resultados del método SQP}\label{subsec:res_sqp}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}cllccl@{}}
+\toprule
+$n$ & Punto & $z=(z_1,z_2,z_3)$ & $(\alpha,\ d_j,\ N_{sod})$ & $\eta_n$ [\%] &
+Clasificación\\
+\midrule
+1 & KKT1 & $(-1,\ -0.1579,\ -1)$ & $(90^\circ,\ 11.68,\ 40)$ & $69.4075$ &
+mínimo local estricto; \textbf{óptimo global}\\
+1 & KKT2 & $(1,\ -1,\ -1)$ & $(95^\circ,\ 10,\ 40)$ & $66.2434$ &
+mínimo local estricto (vértice)\\
+1 & KKT3 & $(0.6550,\ -1,\ -1)$ & $(94.14^\circ,\ 10,\ 40)$ & $66.1087$ &
+no es mínimo local\\
+\midrule
+2 & KKT1 & $(-1,\ -0.6654,\ -1)$ & $(90^\circ,\ 10.67,\ 40)$ & $71.8993$ &
+mínimo local estricto; \textbf{óptimo global}\\
+2 & KKT2 & $(1,\ -1,\ -1)$ & $(95^\circ,\ 10,\ 40)$ & $68.4229$ &
+mínimo local estricto (vértice)\\
+2 & KKT3 & $(0.7610,\ -1,\ -1)$ & $(94.40^\circ,\ 10,\ 40)$ & $68.3583$ &
+no es mínimo local\\
+\bottomrule
+\end{tabular}
+\caption{Puntos KKT obtenidos con la enumeración de conjuntos activos. El
+diámetro y la distancia están en milímetros.}
+\label{tab:kkt_ref}
+\end{table}
 
-\begin{pendiente}
-Tabla por punto inicial, para $n=1$ y $n=2$: punto final, valor de la función
-objetivo, estado de terminación, iteraciones, evaluaciones de $f_n$ y del
-gradiente, actualizaciones BFGS omitidas, tiempo de ejecución, residuo KKT y
-cumplimiento de las cotas.
-\end{pendiente}
+La Tabla~\ref{tab:kkt_mult} muestra las cotas activas y los multiplicadores
+de cada punto. Los multiplicadores que no aparecen valen cero.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}clll@{}}
+\toprule
+$n$ & Punto & Cotas activas & Multiplicadores de las cotas activas\\
+\midrule
+1 & KKT1 & $\alpha=90^\circ$, $N_{sod}=40$ &
+$\lambda_1=0.04059$, $\lambda_5=0.01971$\\
+1 & KKT2 & $\alpha=95^\circ$, $d_j=10$, $N_{sod}=40$ &
+$\lambda_2=0.00781$, $\lambda_3=0.00271$, $\lambda_5=0.02186$\\
+1 & KKT3 & $d_j=10$, $N_{sod}=40$ &
+$\lambda_3=0.00143$, $\lambda_5=0.02120$\\
+\midrule
+2 & KKT1 & $\alpha=90^\circ$, $N_{sod}=40$ &
+$\lambda_1=0.04110$, $\lambda_5=0.01843$\\
+2 & KKT2 & $\alpha=95^\circ$, $d_j=10$, $N_{sod}=40$ &
+$\lambda_2=0.00541$, $\lambda_3=0.00556$, $\lambda_5=0.02158$\\
+2 & KKT3 & $d_j=10$, $N_{sod}=40$ &
+$\lambda_3=0.00467$, $\lambda_5=0.02113$\\
+\bottomrule
+\end{tabular}
+\caption{Cotas activas y multiplicadores de los puntos KKT. La numeración de
+los multiplicadores es la de la Tabla~\ref{tab:activas}.}
+\label{tab:kkt_mult}
+\end{table}
+
+Los seis puntos tienen la distancia en su cota inferior, $N_{sod}=40$~mm. Por
+eso se pueden dibujar todos sobre esa cara del cubo
+(Figura~\ref{fig:mapa_eficiencia}). En la figura se ve la forma del problema: la
+eficiencia crece hacia el ángulo de $90^\circ$, donde está el óptimo global,
+y hay una segunda zona, menos alta, en la esquina de $95^\circ$ y $10$~mm,
+donde están KKT2 y KKT3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{Imágenes/mapa_eficiencia.pdf}
+\caption{Eficiencia predicha en la cara $N_{sod}=40$~mm ($z_3=-1$) y puntos
+KKT, para una boquilla (izquierda) y dos boquillas (derecha). La estrella es
+el óptimo global.}
+\label{fig:mapa_eficiencia}
+\end{figure}
+
+\subsection{Resultados del método SQP (SLSQP)}\label{subsec:res_sqp}
+
+SLSQP se ejecutó desde los 29 puntos iniciales para cada número de
+boquillas. La Tabla~\ref{tab:slsqp_resumen} resume las 58 ejecuciones.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & $n=1$ & $n=2$\\
+\midrule
+Ejecuciones & 29 & 29\\
+Terminación exitosa (estado 0 de SciPy) & 29 & 29\\
+Iteraciones reportadas: mínimo, media, máximo & 1, 11.52, 15 & 1, 11.79, 17\\
+Evaluaciones de $f_n$ por ejecución (media) & 11.52 & 11.79\\
+Evaluaciones del gradiente por ejecución (media) & 11.52 & 11.79\\
+Residuo KKT máximo en el punto final & $7.81\times10^{-15}$ &
+$3.81\times10^{-13}$\\
+Violación máxima de las cotas, punto final & 0 & 0\\
+Violación máxima de las cotas, todos los iterados & 0 & 0\\
+Terminan en KKT1 (óptimo global) & 25 & 27\\
+Terminan en KKT2 & 4 & 2\\
+Terminan en KKT3 & 0 & 0\\
+Terminan fuera de la lista de referencia & 0 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Resumen de las ejecuciones de SLSQP.}
+\label{tab:slsqp_resumen}
+\end{table}
+
+En todas las ejecuciones el número de evaluaciones de $f_n$ y del gradiente
+es igual al número de iteraciones reportadas, lo que indica que la búsqueda
+lineal aceptó siempre el paso completo
+(Sección~\ref{subsec:impl_ejecucion}). El tiempo de cada ejecución es del
+orden de un milisegundo. Se reporta solo como orden de magnitud, porque
+cambia de una ejecución a otra y con el equipo; el experimento completo tarda
+unos segundos.
+
+La Tabla~\ref{tab:slsqp_inicios} muestra el detalle de las ejecuciones que
+parten del centro y de los vértices. Las 40 ejecuciones desde puntos
+aleatorios están, con las mismas columnas, en el archivo
+\texttt{slsqp\_ejecuciones.csv}; usaron entre 10 y 15 iteraciones con una
+boquilla y entre 10 y 17 con dos.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lc ccc c ccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{$n=1$} & & \multicolumn{3}{c}{$n=2$}\\
+\cmidrule(lr){3-5}\cmidrule(l){7-9}
+Punto inicial & $z_0$ & Final & Iter. & Residuo KKT & & Final & Iter. &
+Residuo KKT\\
+\midrule
+Centro    & $(0,0,0)$    & KKT1 & 13 & $8.7\times10^{-19}$ & & KKT1 & 13 & $1.7\times10^{-18}$\\
+Vértice 1 & $(-1,-1,-1)$ & KKT1 & 6  & $8.7\times10^{-19}$ & & KKT1 & 6  & $0$\\
+Vértice 2 & $(-1,-1,1)$  & KKT1 & 13 & $6.1\times10^{-15}$ & & KKT1 & 12 & $1.3\times10^{-15}$\\
+Vértice 3 & $(-1,1,-1)$  & KKT1 & 6  & $8.7\times10^{-19}$ & & KKT1 & 6  & $1.7\times10^{-18}$\\
+Vértice 4 & $(-1,1,1)$   & KKT1 & 12 & $0$                 & & KKT1 & 12 & $1.7\times10^{-18}$\\
+Vértice 5 & $(1,-1,-1)$  & KKT2 & 1  & $0$                 & & KKT2 & 1  & $0$\\
+Vértice 6 & $(1,-1,1)$   & KKT2 & 6  & $0$                 & & KKT2 & 6  & $0$\\
+Vértice 7 & $(1,1,-1)$   & KKT2 & 6  & $0$                 & & KKT1 & 13 & $3.8\times10^{-13}$\\
+Vértice 8 & $(1,1,1)$    & KKT1 & 15 & $7.8\times10^{-15}$ & & KKT1 & 13 & $0$\\
+\bottomrule
+\end{tabular}
+\caption{Ejecuciones de SLSQP desde el centro y los ocho vértices: punto
+final, iteraciones reportadas por SciPy y residuo KKT. En todas, el estado de
+terminación es 0, las evaluaciones de $f_n$ y del gradiente son iguales a las
+iteraciones, y la violación de las cotas es cero.}
+\label{tab:slsqp_inicios}
+\end{table}
+
+El número de iteraciones que reporta SciPy incluye una última iteración que
+solo comprueba el criterio de parada (Sección~\ref{subsec:impl_ejecucion}):
+la ejecución desde el centro, con 13 iteraciones reportadas, dio 12 pasos. El
+vértice~5 es el punto KKT2; desde allí el método reporta una iteración y no
+se mueve.
 
 \subsection{Evolución del algoritmo}\label{subsec:res_evolucion}
 
-\begin{pendiente}
-Gráficas por iteración para ejecuciones representativas: valor de la función
-objetivo, residuo KKT y tamaño del paso. Trayectorias de los iterados en el
-cubo, si aportan.
-\end{pendiente}
+Las Figuras~\ref{fig:evol1} y~\ref{fig:evol2} muestran, para las ejecuciones
+de la Tabla~\ref{tab:slsqp_inicios}, tres cantidades en cada iteración: el
+valor de la función objetivo, el residuo KKT~\eqref{eq:residuo} y la longitud
+del paso. La tercera gráfica, titulada \emph{tamaño del paso}, muestra
+$\|z_k-z_{k-1}\|_2$, que es $\alpha\,\|p\|_2$; como $\alpha=1$ en todas estas
+ejecuciones, coincide con la longitud de la dirección. En la gráfica del
+residuo, la línea punteada es la tolerancia $\varepsilon_{\mathrm{KKT}}
+=10^{-6}$, y un residuo exactamente igual a cero se dibuja en $10^{-18}$
+porque la escala es logarítmica.
 
-\subsection{Resultados del método de contraste}\label{subsec:res_slsqp}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{Imágenes/evolucion_slsqp_n1.pdf}
+\caption{Evolución de SLSQP con una boquilla, desde el centro y los ocho
+vértices.}
+\label{fig:evol1}
+\end{figure}
 
-\begin{pendiente}
-Los mismos indicadores para SLSQP desde los mismos puntos iniciales.
-\end{pendiente}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{Imágenes/evolucion_slsqp_n2.pdf}
+\caption{Evolución de SLSQP con dos boquillas, desde el centro y los ocho
+vértices.}
+\label{fig:evol2}
+\end{figure}
+
+La Tabla~\ref{tab:historial} muestra los números de la ejecución que parte
+del centro con dos boquillas. El valor de $f_n$ baja en todas las
+iteraciones. El ángulo llega a su cota inferior en la iteración~4 y la
+distancia en la iteración~7; desde ahí solo cambia el diámetro. El residuo
+KKT se mantiene cerca de $10^{-2}$ mientras se identifican las cotas, baja a
+$10^{-3}$ cuando las dos quedan activas y cae a cero en el último paso.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$k$ & $z_k$ & $f_2(z_k)$ & $\eta_2(z_k)$ [\%] & Residuo KKT &
+$\|z_k-z_{k-1}\|_2$\\
+\midrule
+0  & $(0,\ 0,\ 0)$                    & $-0.668212$ & $66.82$ & $2.29\times10^{-2}$ & \\
+1  & $(-0.0229,\ -0.0094,\ -0.0129)$  & $-0.668994$ & $66.90$ & $2.33\times10^{-2}$ & $2.79\times10^{-2}$\\
+2  & $(-0.1395,\ -0.0558,\ -0.0778)$  & $-0.673108$ & $67.31$ & $2.57\times10^{-2}$ & $1.41\times10^{-1}$\\
+3  & $(-0.7653,\ -0.2957,\ -0.4205)$  & $-0.699371$ & $69.94$ & $3.83\times10^{-2}$ & $7.53\times10^{-1}$\\
+4  & $(-1,\ -0.3903,\ -0.5660)$       & $-0.711371$ & $71.14$ & $1.52\times10^{-2}$ & $2.92\times10^{-1}$\\
+5  & $(-1,\ -0.3937,\ -0.5817)$       & $-0.711618$ & $71.16$ & $1.53\times10^{-2}$ & $1.61\times10^{-2}$\\
+6  & $(-1,\ -0.4107,\ -0.6608)$       & $-0.712892$ & $71.29$ & $1.60\times10^{-2}$ & $8.09\times10^{-2}$\\
+7  & $(-1,\ -0.4824,\ -1)$            & $-0.718899$ & $71.89$ & $1.03\times10^{-3}$ & $3.47\times10^{-1}$\\
+8  & $(-1,\ -0.4835,\ -1)$            & $-0.718900$ & $71.89$ & $1.02\times10^{-3}$ & $1.11\times10^{-3}$\\
+9  & $(-1,\ -0.4890,\ -1)$            & $-0.718906$ & $71.89$ & $9.91\times10^{-4}$ & $5.52\times10^{-3}$\\
+10 & $(-1,\ -0.5158,\ -1)$            & $-0.718930$ & $71.89$ & $8.40\times10^{-4}$ & $2.68\times10^{-2}$\\
+11 & $(-1,\ -0.6293,\ -1)$            & $-0.718990$ & $71.90$ & $2.03\times10^{-4}$ & $1.14\times10^{-1}$\\
+12 & $(-1,\ -0.6654,\ -1)$            & $-0.718993$ & $71.90$ & $1.7\times10^{-18}$ & $3.61\times10^{-2}$\\
+\bottomrule
+\end{tabular}
+\caption{Iteraciones de SLSQP desde el centro, con dos boquillas (archivo
+\texttt{slsqp\_historial\_centro.csv}).}
+\label{tab:historial}
+\end{table}
 
 \subsection{Solución del problema}\label{subsec:res_solucion}
 
-\begin{pendiente}
-Número de boquillas óptimo $n^*$, solución $z^*$ y su conversión a unidades
-físicas $(\alpha^*,d_j^*,N_{sod}^*)$, eficiencia predicha $\eta^*$, cotas
-activas y multiplicadores.
-\end{pendiente}
+Para cada número de boquillas, la solución es el mejor de los 29 puntos
+finales de SLSQP. En los dos casos ese punto coincide con el óptimo global
+que certifica la enumeración: la diferencia entre ambos es del orden de
+$10^{-16}$, tanto en $z$ como en $f_n$. Al comparar los dos óptimos, el mejor
+es el de dos boquillas (Tabla~\ref{tab:solucion}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Una boquilla ($n=1$) & Dos boquillas ($n=2$)\\
+\midrule
+Solución codificada $z^*$ & $(-1,\ -0.157942,\ -1)$ & $(-1,\ -0.665420,\ -1)$\\
+Ángulo de la boquilla $\alpha^*$ & $90^\circ$ & $90^\circ$\\
+Diámetro de la boquilla $d_j^*$ & $11.68$~mm & $10.67$~mm\\
+Distancia boquilla--álabe $N_{sod}^*$ & $40$~mm & $40$~mm\\
+Valor objetivo $f_n(z^*)$ & $-0.694075$ & $-0.718993$\\
+Eficiencia predicha $\eta_n(z^*)$ & $69.41$\,\% & $71.90$\,\%\\
+Estado de terminación & 0 (exitosa) & 0 (exitosa)\\
+Residuo KKT & menor que $10^{-14}$ & menor que $10^{-12}$\\
+Violación de las cotas & 0 & 0\\
+Cotas activas & $\alpha=90^\circ$, $N_{sod}=40$~mm &
+$\alpha=90^\circ$, $N_{sod}=40$~mm\\
+Multiplicadores & $\lambda_1=0.04059$, $\lambda_5=0.01971$ &
+$\lambda_1=0.04110$, $\lambda_5=0.01843$\\
+\bottomrule
+\end{tabular}
+\caption{Solución para cada número de boquillas. Los residuos son los
+máximos entre las ejecuciones que terminan en ese punto.}
+\label{tab:solucion}
+\end{table}
+
+\begin{cuadro_verde}{Solución del problema}
+El modelo predice la mayor eficiencia con \textbf{dos boquillas}, ángulo de
+la boquilla de $90^\circ$, diámetro de $10.67$~mm y distancia
+boquilla--álabe de $40$~mm. La eficiencia hidráulica predicha es
+$71.90$\,\%, que es $2.49$ puntos porcentuales más que el mejor resultado
+con una boquilla.
+\end{cuadro_verde}
+
+El ángulo y la distancia quedan en el borde inferior del rango ensayado, y el
+diámetro en un valor intermedio, que no es ninguno de los tres diámetros
+ensayados. Lo que eso significa se discute en las
+Secciones~\ref{subsec:ver_multiplicadores} y~\ref{subsec:comp_diametros}.

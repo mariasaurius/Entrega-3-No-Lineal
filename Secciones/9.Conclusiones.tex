@@ -2,16 +2,99 @@
 % Sección 9. Conclusiones
 % (punto 2.7 de las directrices de la tercera entrega)
 % El encabezado \section y la etiqueta sec:conclusiones están en main.tex
+% Los números son los de las Secciones 6 a 8.
 % =====================================================================
-\begin{pendiente}
-Responder, con base en los resultados:
+\paragraph{Se resolvió el problema planteado.}
+El modelo de superficie de respuesta predice la mayor eficiencia hidráulica
+con dos boquillas, ángulo de $90^\circ$, diámetro de $10.67$~mm y distancia
+boquilla--álabe de $40$~mm: $71.90$\,\%, que es $2.49$ puntos más que el
+mejor resultado con una boquilla (Tabla~\ref{tab:solucion}). La solución es
+factible, cumple las condiciones KKT con un residuo menor que $10^{-12}$,
+cumple las condiciones suficientes de segundo orden y es el óptimo global del
+problema, porque coincide con el mejor de todos los puntos KKT que encuentra
+la enumeración (Sección~\ref{subsec:ver_global}). El criterio de éxito
+definido en la segunda entrega se cumplió para los dos números de boquillas.
+
+\paragraph{La formulación fue adecuada, y lo decisivo fue trabajar en
+variables codificadas.}
+Los coeficientes del artículo corresponden a variables codificadas en
+$[-1,1]^3$; evaluarlos en grados y milímetros da valores sin sentido. Con esa
+corrección, hecha en la segunda entrega, el problema quedó como un programa
+cuadrático con seis cotas, pequeño y con gradiente y Hessiana exactos.
+Tratar el número de boquillas por enumeración evitó un problema con variables
+enteras a cambio de resolver dos problemas continuos. La formulación también
+dejó ver un rasgo que condiciona todo lo demás: la Hessiana es indefinida, el
+problema no es convexo y tiene más de un mínimo local.
+
+\paragraph{El algoritmo fue apropiado, pero no suficiente por sí solo.}
+SLSQP resolvió las 58 ejecuciones en unas 12 iteraciones cada una, sin salir
+nunca de la región factible, y llegó a puntos KKT con precisión de máquina.
+Es además un método general, que serviría sin cambios en un problema más
+grande o con una función objetivo que no fuera cuadrática. Su límite es que
+es un método local: con una boquilla, 4 de las 29 ejecuciones terminaron en
+un mínimo local con $3.16$ puntos menos de eficiencia, con el mismo estado de
+terminación exitoso (Sección~\ref{subsec:comp_iniciales}). Lo que permitió
+afirmar que la solución es global fue combinarlo con dos cosas: varios puntos
+iniciales y la enumeración de los 27 conjuntos activos como referencia
+independiente.
+
+\paragraph{Qué se concluye de la solución.}
 \begin{itemize}[nosep]
-  \item ¿Se logró resolver el problema planteado?
-  \item ¿Qué tan adecuada fue la formulación matemática?
-  \item ¿Por qué resultó apropiado el algoritmo seleccionado?
-  \item ¿Qué se puede concluir a partir de la solución encontrada?
-  \item ¿Cuáles fueron las principales dificultades computacionales o
-  matemáticas?
-  \item ¿Qué mejoras o extensiones podrían realizarse en trabajos futuros?
+  \item El ángulo y la distancia quedan en el borde inferior del rango
+  ensayado, y el ángulo es la restricción que más limita: su multiplicador
+  equivale a $1.64$ puntos de eficiencia por grado
+  (Sección~\ref{subsec:ver_multiplicadores}). No es una recomendación de
+  usar ángulos menores que $90^\circ$, porque el modelo no es válido fuera
+  del rango, pero sí indica dónde valdría la pena ensayar.
+  \item El diámetro influye poco. Con dos boquillas, la boquilla de $10$~mm
+  pierde solo $0.03$ puntos frente al óptimo continuo
+  (Tabla~\ref{tab:comp_diametros}). La recomendación práctica es entonces dos
+  boquillas de $10$~mm, a $90^\circ$ y a $40$~mm del álabe, con una
+  eficiencia predicha de $71.87$\,\%.
+  \item La configuración reportada por los autores para dos boquillas
+  ($95^\circ$, $14$~mm, $40$~mm; $66.19$\,\%) no es un punto KKT de este
+  problema, y el óptimo del mismo modelo es $5.71$ puntos mayor
+  (Sección~\ref{subsec:comp_autores}). Esto solo dice que esa configuración
+  no maximiza el modelo de eficiencia; los autores pudieron tener otros
+  criterios.
+  \item Todas las cifras son predicciones de un modelo empírico. El resultado
+  es el óptimo del modelo, no una medición de la turbina, y solo un ensayo en
+  esa configuración puede confirmarlo.
 \end{itemize}
-\end{pendiente}
+
+\paragraph{Principales dificultades.}
+\begin{itemize}[nosep]
+  \item \emph{La no convexidad.} Un punto KKT no es necesariamente un mínimo,
+  y un mínimo local no es necesariamente global. Hubo que clasificar cada
+  punto con las condiciones de segundo orden y certificar la globalidad con
+  un método aparte.
+  \item \emph{La escala del problema.} Los valores de la función y del
+  gradiente son del orden de $10^{-2}$. Con la tolerancia por defecto de
+  SciPy, 11 de las 58 ejecuciones reportan éxito en puntos que no son KKT
+  (Sección~\ref{subsec:comp_algoritmos}). Fue necesario usar
+  $\texttt{ftol}=10^{-12}$ y verificar el residuo KKT en cada punto final,
+  en lugar de confiar en el estado de terminación.
+  \item \emph{Usar una biblioteca sin tratarla como una caja negra.} SLSQP no
+  devuelve los multiplicadores de las cotas, cuenta una iteración final que
+  no mueve el punto y deja algunas variables activas a una distancia mínima
+  de su cota. Los multiplicadores, el residuo y el historial se calcularon
+  con código propio (Sección~\ref{subsec:impl_ejecucion}).
+\end{itemize}
+
+\paragraph{Mejoras y extensiones.}
+\begin{itemize}[nosep]
+  \item Validar la solución con un ensayo o una simulación en la
+  configuración óptima, y ensayar ángulos menores que $90^\circ$ y distancias
+  menores que $40$~mm para saber si la tendencia del modelo continúa.
+  \item Incorporar la incertidumbre de los coeficientes del modelo, para
+  acompañar la eficiencia predicha con un intervalo y saber si diferencias
+  como la de $0.03$ puntos entre diámetros son distinguibles.
+  \item Tratar el diámetro y el número de boquillas como variables discretas
+  en un solo problema de optimización entera mixta, en lugar de enumerar.
+  \item En un problema con más variables la enumeración deja de ser viable,
+  porque el número de combinaciones crece como $3^m$. Allí la globalidad
+  habría que buscarla con más puntos iniciales o con un método de
+  optimización global, y sin certificado exacto.
+  \item Incluir otros objetivos, como la potencia o el caudal, y comparar el
+  resultado con el de la función de deseabilidad que usaron los autores.
+\end{itemize}

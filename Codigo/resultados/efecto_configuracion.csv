@@ -1,0 +1,7 @@
+configuracion,n,estado_0,iter_media,iter_max,eval_f_media,residuo_kkt_max,pasan_verificacion_kkt,distancia_max_a_punto_kkt
+"ftol = 1e-12, gradiente exacto (usada)",1,29,11.52,15,11.52,7.81e-15,29,1.39e-12
+"ftol = 1e-12, gradiente exacto (usada)",2,29,11.79,17,11.79,3.81e-13,29,6.78e-11
+"ftol = 1e-6 (defecto), gradiente exacto",1,29,10.24,15,10.24,9.51e-04,23,2.00e+00
+"ftol = 1e-6 (defecto), gradiente exacto",2,29,10.62,17,10.62,7.31e-04,24,2.00e+00
+"ftol = 1e-12, gradiente por diferencias finitas",1,29,11.52,15,46.07,2.43e-08,29,4.34e-06
+"ftol = 1e-12, gradiente por diferencias finitas",2,29,11.83,17,47.31,3.49e-08,29,6.22e-06

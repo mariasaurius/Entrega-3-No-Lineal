@@ -32,6 +32,7 @@ right=0.65in
 
 \usepackage{fontspec}
 \usepackage{microtype}
+\setlength{\emergencystretch}{3em} % evita que palabras en \texttt se salgan del margen
 \usepackage{parskip}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -112,7 +113,7 @@ table-space-text-post = {+}
 \titleformat{\section}
 {\Large\bfseries}
 {\thesection.}{0.5em}{}
-[\vspace{0.3em}\color{rojoUN}\titlerule]
+[\nobreak\vspace{0.3em}\color{rojoUN}\nobreak\titlerule]
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -297,6 +298,41 @@ breaklines=true,
 showstringspaces=false,
 morekeywords={library,ggplot,df2,zcounts},
 xleftmargin=10pt,
+framesep=6pt
+}
+
+% Estilos para los fragmentos de Python y de terminal (Sección 5)
+\lstdefinestyle{Pycode}{
+language=Python,
+backgroundcolor=\color{bgcream},
+keywordstyle=\color{keywordcolor}\bfseries,
+commentstyle=\color{commentcolor}\itshape,
+stringstyle=\color{stringcolor},
+basicstyle=\fontsize{9}{12}\ttfamily\selectfont,
+numbers=none,
+frame=single,
+rulecolor=\color{grisClaroUN},
+breaklines=true,
+showstringspaces=false,
+columns=fullflexible,
+keepspaces=true,
+xleftmargin=10pt,
+xrightmargin=10pt,
+framesep=6pt
+}
+
+\lstdefinestyle{Pysalida}{
+basicstyle=\fontsize{9}{12}\ttfamily\selectfont,
+backgroundcolor=\color{white},
+frame=single,
+rulecolor=\color{grisClaroUN},
+breaklines=true,
+showstringspaces=false,
+numbers=none,
+columns=fullflexible,
+keepspaces=true,
+xleftmargin=10pt,
+xrightmargin=10pt,
 framesep=6pt
 }
 

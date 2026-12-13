@@ -4,27 +4,39 @@
 % Describe solo los métodos que se usan. La comparación con los métodos
 % descartados (sin restricciones, conjunto activo puro, punto interior)
 % está en la segunda entrega y en el historial de git (commit ea43977).
+% La descripción de SLSQP corresponde a SciPy 1.18.1 (código fuente
+% scipy/optimize/src/slsqp.c y scipy/optimize/_slsqp_py.py).
 % El encabezado \section y la etiqueta sec:algoritmos están en main.tex
 % =====================================================================
-El problema~\eqref{eq:Pmin} se resuelve con dos algoritmos que cumplen papeles
+El problema~\eqref{eq:Pmin} se resuelve con dos métodos que cumplen papeles
 distintos, elegidos en la segunda entrega a partir de las propiedades de la
 Tabla~\ref{tab:resumen_kkt}.
 \begin{itemize}[nosep]
-  \item \textbf{Algoritmo principal: programación cuadrática secuencial (SQP)}
-  con búsqueda lineal y actualización BFGS, ejecutado desde varios puntos
-  iniciales (Sección~\ref{subsec:sqp}). Es el método general del curso para
-  problemas con restricciones de desigualdad y no necesita convexidad, pero es
-  local: converge a un punto KKT que depende del punto inicial.
+  \item \textbf{Algoritmo principal: programación cuadrática secuencial (SQP)},
+  en la implementación SLSQP de la biblioteca SciPy, ejecutada desde varios
+  puntos iniciales (Sección~\ref{subsec:sqp}). SQP es el método general del
+  curso para problemas con restricciones de desigualdad y no necesita
+  convexidad, pero es local: busca un punto KKT, y el punto al que llega
+  depende del punto inicial.
   \item \textbf{Método de referencia: enumeración de conjuntos activos} con
   solución directa del sistema KKT (Sección~\ref{subsec:enumeracion}). Calcula
-  todos los puntos KKT y certifica cuál es el óptimo global, algo que ningún
-  método iterativo garantiza en un problema no convexo. Solo es posible porque
+  todos los puntos KKT y certifica cuál es el óptimo global, algo que un
+  método local como SQP no puede garantizar en un problema no convexo. Solo es posible porque
   el problema es cuadrático y muy pequeño.
 \end{itemize}
-Además, los resultados del SQP propio se contrastan con una implementación de
-biblioteca del mismo tipo de método, SLSQP (Sección~\ref{subsec:slsqp}).
 
-Los dos algoritmos usan el problema escrito como programa cuadrático. Con la
+\paragraph{Cambio frente a la segunda entrega.}
+En la segunda entrega se planteó programar el método SQP y usar SLSQP solo
+como contraste. En esta entrega el algoritmo principal es directamente SLSQP:
+es una implementación probada del mismo tipo de método, y permite dedicar el
+trabajo a la verificación de los resultados. El cambio tiene una consecuencia
+técnica. El plan era omitir la actualización BFGS cuando fallara la condición
+de curvatura; SLSQP usa en su lugar la actualización BFGS amortiguada, que
+nunca se omite. Como el enunciado lo exige al usar una biblioteca, esta
+sección explica el método que hay detrás de la función y cada decisión de
+configuración.
+
+Los dos métodos usan el problema escrito como programa cuadrático. Con la
 matriz $G$ de~\eqref{eq:G},
 \begin{equation}\label{eq:fn_qp}
   f_n(z)=\tfrac12\,z^\top G\,z+c^{(n)\top}z-\beta_0^{(n)},
@@ -37,20 +49,36 @@ es decir, $c^{(1)}=(0.020450,\,0.006575,\,0.013190)^\top$ y
 $c^{(2)}=(0.022850,\,0.009425,\,0.012910)^\top$.
 
 % =====================================================================
-\subsection{Algoritmo principal: SQP con búsqueda lineal y BFGS}
+\subsection{Algoritmo principal: SQP con la implementación SLSQP de SciPy}
 \label{subsec:sqp}
+
+SLSQP (\emph{Sequential Least SQuares Programming}) es el método SQP de
+Kraft (1988). Se usa con la función \texttt{minimize} del módulo
+\texttt{scipy.optimize}, con el método \texttt{SLSQP} (Virtanen et al., 2020).
+Lo que sigue describe lo que hace esa función en la versión~1.18.1 de SciPy,
+con la que se obtuvieron los resultados. La documentación de la función
+describe las pruebas de parada solo de forma general y no da las constantes
+internas, de modo que la descripción se apoya en el código fuente de esa
+versión (archivos \texttt{slsqp.c}, \texttt{nnls.c} y
+\texttt{\_slsqp\_py.py} de la carpeta \texttt{scipy/optimize} del repositorio
+\url{https://github.com/scipy/scipy}, etiqueta \texttt{v1.18.1}). En otras
+versiones estos detalles pueden cambiar.
 
 \paragraph{Principio matemático.}
 En un punto KKT se cumplen la estacionariedad~\eqref{eq:kkt_est} y la
 complementariedad~\eqref{eq:kkt_comp}, que forman un sistema no lineal en
-$(z,\lambda)$. El método SQP resuelve ese sistema por aproximaciones
-sucesivas: en el punto actual $z_k$ reemplaza el problema por un modelo más
-sencillo, con una función objetivo cuadrática que aproxima a la función
-lagrangiana y con las restricciones linealizadas, y resuelve ese modelo de
-forma exacta. La solución del modelo indica hacia dónde moverse. Es la misma
-idea del método de Newton, llevada a problemas con restricciones: cuando no
-hay restricciones y se usa la Hessiana exacta, el paso de SQP es el paso de
-Newton.
+$(z,\lambda)$. El método SQP busca ese punto por aproximaciones sucesivas:
+en el punto actual $z_k$ reemplaza el problema por un modelo más sencillo, con
+una función objetivo cuadrática y con las restricciones linealizadas, y
+resuelve ese modelo de forma exacta. La solución del modelo indica hacia dónde
+moverse. Es la misma idea del método de Newton, llevada a problemas con
+restricciones. En un problema que solo tiene restricciones de igualdad, las
+condiciones KKT son un sistema de ecuaciones, y si el modelo usa la Hessiana
+exacta de la función lagrangiana, $W_k$, el paso de SQP coincide con el paso
+de Newton aplicado a ese sistema (Nocedal y Wright, 2006, Sección~18.1). Con
+desigualdades se usa la misma construcción, y el método se comporta como el de
+Newton una vez que el subproblema identifica, y ya no cambia, las
+restricciones activas en la solución.
 
 \paragraph{Subproblema de cada iteración.}
 En $z_k$ se resuelve el programa cuadrático
@@ -58,120 +86,186 @@ En $z_k$ se resuelve el programa cuadrático
   \min_{p\in\mathbb{R}^3}\ \nabla f_n(z_k)^\top p+\tfrac12\,p^\top B_k\,p
   \qquad\text{sujeto a}\qquad \nabla c_i(z_k)^\top p+c_i(z_k)\ge 0,\quad i=1,\dots,6,
 \end{equation}
-donde $B_k$ aproxima a la Hessiana de la función lagrangiana, que en este
-problema es $G$~\eqref{eq:hess_L}. Al reemplazar las restricciones de la
+que es el subproblema~(18.11) de Nocedal y Wright (2006) sin restricciones de
+igualdad. La matriz $B_k$ ocupa el lugar de la Hessiana de la función
+lagrangiana, $W_k=\nabla^2_{zz}\mathcal{L}$, que en este problema es
+$G$~\eqref{eq:hess_L}. Al reemplazar las restricciones de la
 Tabla~\ref{tab:activas}, las seis desigualdades son cotas sobre el paso:
 \begin{equation}\label{eq:sqp_cotas}
   -1-z_{k,j}\ \le\ p_j\ \le\ 1-z_{k,j},\qquad j=1,2,3,
 \end{equation}
 que equivalen a $-1\le z_{k,j}+p_j\le 1$: el paso completo no sale del cubo.
 
-La matriz $B_k$ no puede ser $G$. Como $f_n$ es cuadrática, con $B_k=G$ el
-subproblema sería el problema original, que no es convexo. En cambio, si $B_k$
-es \emph{definida positiva}, el subproblema~\eqref{eq:sqp_sub} es un programa
-cuadrático estrictamente convexo: tiene solución única $p_k$, y sus
-condiciones KKT son suficientes. Así, SQP reemplaza un problema no convexo por
-una sucesión de problemas convexos.
+La matriz $B_k$ no es $G$. Como $f_n$ es cuadrática, con $B_k=G$ el
+subproblema sería el problema original, que no es convexo. SLSQP mantiene
+$B_k$ \emph{definida positiva} en todas las iteraciones, de modo que el
+subproblema~\eqref{eq:sqp_sub} es un programa cuadrático estrictamente
+convexo: tiene solución única $p_k$, y sus condiciones KKT son suficientes. Es
+la estrategia de los métodos SQP con búsqueda lineal cuando $W_k$ no es
+definida positiva: reemplazarla por una aproximación que sí lo sea, lo que
+además asegura que $p_k$ es una dirección de descenso (Nocedal y Wright, 2006,
+Sección~18.2). Así, SQP reemplaza un problema no convexo por una sucesión de
+problemas convexos.
 
-\paragraph{Solución del subproblema: método de conjunto activo.}
-El subproblema se resuelve con el método de conjunto activo para programas
-cuadráticos convexos visto en el curso. El método mantiene un \emph{conjunto de
-trabajo} $\mathcal{W}$ con las cotas que se tratan como igualdades, y parte de
-$p=0$, que es factible. En cada paso interno:
-\begin{enumerate}[nosep]
-  \item Se fijan las variables con cota en $\mathcal{W}$ y se minimiza el
-  modelo en las variables libres $F$, resolviendo el sistema lineal
-  $B_{FF}\,d_F=-\big(\nabla f_n(z_k)+B_k\,p\big)_F$.
-  \item Si $d\ne 0$, se avanza $p\leftarrow p+\tau d$ con el mayor
-  $\tau\in(0,1]$ que respeta las cotas~\eqref{eq:sqp_cotas}. Si una cota
-  detiene el avance ($\tau<1$), se agrega a $\mathcal{W}$.
-  \item Si $d=0$, se calculan los multiplicadores de las cotas de
-  $\mathcal{W}$. Si todos son no negativos, $p$ es la solución. Si no, se
-  retira de $\mathcal{W}$ la cota con el multiplicador más negativo y se
-  continúa.
-\end{enumerate}
-Como $B_k$ es definida positiva, el método termina en un número finito de
-pasos. Entrega la dirección $p_k$ y los multiplicadores del subproblema, que
-se toman como estimación $\lambda_{k+1}$ de los multiplicadores del problema.
+\paragraph{Solución del subproblema: mínimos cuadrados.}
+SLSQP no resuelve~\eqref{eq:sqp_sub} como programa cuadrático, sino como un
+problema de mínimos cuadrados con restricciones; de ahí viene su nombre. La
+matriz se guarda factorizada, $B_k=LDL^\top$, con $L$ triangular inferior de
+diagonal unitaria y $D$ diagonal positiva. Con esa factorización,
+\[
+  \nabla f_n(z_k)^\top p+\tfrac12\,p^\top B_k\,p
+  =\tfrac12\,\big\|D^{1/2}L^\top p+D^{-1/2}L^{-1}\nabla f_n(z_k)\big\|_2^2
+  +\text{constante},
+\]
+de modo que minimizar el modelo cuadrático equivale a minimizar la norma de la
+derecha con las cotas~\eqref{eq:sqp_cotas}. Ese problema se resuelve con una
+cadena de algoritmos de Lawson y Hanson (1995), que lo transforma paso a paso
+hasta un problema de mínimos cuadrados con variables no negativas (NNLS). El
+algoritmo NNLS es de tipo conjunto activo: mantiene un conjunto de variables
+positivas y otro de variables en cero, y pasa variables de uno a otro hasta
+que se cumplen las condiciones KKT. Es la misma idea del método de conjunto
+activo para programas cuadráticos convexos del curso (Nocedal y Wright, 2006,
+Algoritmo~16.3), con una diferencia: aquel trabaja sobre el paso $p$, mientras
+que NNLS se aplica a una forma dual del subproblema, cuyas incógnitas son
+proporcionales a los multiplicadores de las cotas. Cada subproblema se
+resuelve desde cero, sin reutilizar el conjunto activo de la iteración
+anterior.
 
 \paragraph{Dirección de búsqueda.}
 La dirección es la solución $p_k$ del subproblema. Es una dirección de
 descenso para $f_n$: como $p=0$ es factible, el valor óptimo del subproblema
 no es positivo, y entonces
-\[
+\begin{equation}\label{eq:descenso}
   \nabla f_n(z_k)^\top p_k\le-\tfrac12\,p_k^\top B_k\,p_k<0
   \qquad\text{si } p_k\ne 0 .
-\]
+\end{equation}
 Si $p_k=0$, las condiciones KKT del subproblema coinciden con
 \eqref{eq:kkt_est}--\eqref{eq:kkt_comp} y $z_k$ es un punto KKT del problema.
 
 \paragraph{Tamaño del paso.}
-El nuevo punto es $z_{k+1}=z_k+\alpha_k p_k$, y $\alpha_k$ se determina por
-retroceso (\emph{backtracking}): se prueba $\alpha=1$ y se multiplica por
-$\rho\in(0,1)$ hasta que se cumpla la condición de decrecimiento suficiente
-(Armijo),
+El nuevo punto es $z_{k+1}=z_k+\alpha_k p_k$. SLSQP determina $\alpha_k$ con
+una búsqueda lineal inexacta sobre una función de mérito con penalización
+$\ell_1$, que suma a $f$ la violación de las restricciones generales
+multiplicada por parámetros de penalización. Las cotas no entran en esa
+función, porque ya se cumplen en todos los puntos de prueba. En este problema
+no hay restricciones generales, así que la función de mérito es $f_n$. La
+búsqueda prueba primero el paso completo, $\alpha=1$, y lo acepta si cumple la
+condición de decrecimiento suficiente (Armijo) con constante $0.1$,
 \begin{equation}\label{eq:armijo}
-  f_n(z_k+\alpha\,p_k)\le f_n(z_k)+c_1\,\alpha\,\nabla f_n(z_k)^\top p_k .
+  f_n(z_k+\alpha\,p_k)\le f_n(z_k)+0.1\,\alpha\,\nabla f_n(z_k)^\top p_k .
 \end{equation}
-Como $p_k$ es de descenso, el retroceso siempre termina. En un SQP general la
-búsqueda lineal se hace sobre una función de mérito que combina $f$ con la
-violación de las restricciones. Aquí no hace falta: $z_k$ y $z_k+p_k$ están en
-el cubo, que es convexo, así que $z_k+\alpha p_k$ es factible para todo
-$\alpha\in[0,1]$, y la función de mérito se reduce a $f_n$.
+Si no la cumple, reduce el paso con un factor que obtiene por interpolación
+cuadrática y que nunca es menor que $0.1$, y vuelve a probar. Después de diez
+reducciones acepta el punto aunque no cumpla~\eqref{eq:armijo}. La constante
+$0.1$ y el límite de diez reducciones están fijos en la biblioteca.
 
 \paragraph{Tratamiento de las restricciones.}
-No hay restricciones de igualdad. Las seis desigualdades son lineales, de
-modo que su linealización en~\eqref{eq:sqp_sub} es exacta y el subproblema las
-impone sin error. Por eso todas las iteraciones son factibles si $z_0\in\Omega$.
-Qué cotas están activas no se decide de antemano: lo determina el método de
-conjunto activo al resolver cada subproblema. Cerca de una solución que cumple
-las condiciones de segundo orden con complementariedad estricta, el
-subproblema identifica el conjunto activo correcto (Nocedal y Wright, 2006,
-Teorema~18.1), para lo cual se requiere la LICQ, que aquí se cumple en todo
-punto.
+No hay restricciones de igualdad. Las seis desigualdades se entregan a SciPy
+como cotas (\texttt{bounds}) y entran al subproblema como las cotas sobre el
+paso~\eqref{eq:sqp_cotas}. Como son lineales, esa linealización es exacta. El
+punto inicial se recorta a las cotas, y cada punto donde se evalúa $f_n$ es
+$z_k+\alpha p_k$ con $\alpha\in(0,1]$, que está en el cubo porque $z_k$ y
+$z_k+p_k$ lo están y el cubo es convexo. Por eso todas las iteraciones son
+factibles. Qué cotas están activas no se decide de antemano: lo determina la
+solución de cada subproblema. El respaldo teórico es el teorema de Robinson
+(Nocedal y Wright, 2006, Teorema~18.1): si el subproblema usa la Hessiana
+exacta de la función lagrangiana y $(z_k,\lambda_k)$ está cerca de una
+solución que cumple la LICQ, la complementariedad estricta y las condiciones
+suficientes de segundo orden, el subproblema tiene una solución local con el
+mismo conjunto activo que esa solución. La LICQ se cumple aquí en todo punto.
+SLSQP usa $B_k$ en lugar de $G$, de modo que el teorema no se aplica de forma
+literal; por eso las cotas activas del punto final se comprueban con los
+multiplicadores (Sección~\ref{sec:verificacion}).
+
+SciPy devuelve los multiplicadores de las restricciones generales, pero no los
+de las cotas. En este trabajo se calculan a partir del gradiente en el punto
+final, con las expresiones de~\eqref{eq:residuo}.
 
 \paragraph{Gradientes y aproximación de la Hessiana.}
-El método usa el gradiente exacto $\nabla f_n(z)=Gz+c^{(n)}$ y los gradientes
-constantes de las restricciones. No usa la Hessiana: la matriz $B_k$ se
-construye con la fórmula BFGS a partir de $s_k=z_{k+1}-z_k$ y
-$y_k=\nabla f_n(z_{k+1})-\nabla f_n(z_k)$,
+El método usa el gradiente exacto $\nabla f_n(z)=Gz+c^{(n)}$, que se entrega a
+SciPy en el argumento \texttt{jac}. No usa la Hessiana. La matriz $B_k$
+empieza en la identidad, $B_0=I$, y se actualiza en cada iteración con
+$s_k=z_{k+1}-z_k$ y $y_k=\nabla f_n(z_{k+1})-\nabla f_n(z_k)$. En un SQP
+general $y_k$ es la diferencia de gradientes de la función lagrangiana
+(Nocedal y Wright, 2006, ecuación~18.13); aquí los gradientes de las
+restricciones son constantes~\eqref{eq:grad_c}, de modo que sus términos se
+cancelan en la diferencia y queda la de los gradientes de $f_n$, que es
+$y_k=G\,s_k$.
+
+La fórmula BFGS conserva $B_k$ definida positiva solo si se cumple la
+\emph{condición de curvatura} $s_k^\top y_k>0$. En este problema
+$s_k^\top y_k=s_k^\top G\,s_k$, que es negativo cuando el paso se mueve sobre
+todo en el ángulo o en la distancia, porque $G$ es indefinida
+(Sección~\ref{subsec:convexidad}). Su signo no depende de la longitud del
+paso, de modo que la búsqueda lineal no puede corregirlo. SLSQP resuelve esta
+dificultad con la actualización BFGS \emph{amortiguada} de Powell, que es el
+Procedimiento~18.2 de Nocedal y Wright (2006). En lugar de $y_k$ usa una
+combinación de $y_k$ y $B_ks_k$:
+\begin{equation}\label{eq:bfgs_amortiguado}
+  r_k=\theta_k\,y_k+(1-\theta_k)\,B_ks_k,
+  \qquad
+  \theta_k=\begin{cases}
+    1 & \text{si } s_k^\top y_k\ge 0.2\,s_k^\top B_ks_k,\\[4pt]
+    \dfrac{0.8\,s_k^\top B_ks_k}{s_k^\top B_ks_k-s_k^\top y_k} & \text{en otro caso,}
+  \end{cases}
+\end{equation}
 \begin{equation}\label{eq:bfgs}
   B_{k+1}=B_k-\frac{B_k s_k s_k^\top B_k}{s_k^\top B_k s_k}
-          +\frac{y_k y_k^\top}{s_k^\top y_k}.
+          +\frac{r_k r_k^\top}{s_k^\top r_k}.
 \end{equation}
-Si $B_k$ es definida positiva, $B_{k+1}$ también lo es solo cuando se cumple la
-\emph{condición de curvatura} $s_k^\top y_k>0$. En este problema
-$y_k=G\,s_k$, así que $s_k^\top y_k=s_k^\top G\,s_k$, que es negativo cuando el
-paso se mueve sobre todo en el ángulo o en la distancia, porque $G$ es
-indefinida (Sección~\ref{subsec:convexidad}). Su signo no depende de la
-longitud del paso, de modo que la búsqueda lineal no puede corregirlo. La regla
-usada es omitir la actualización en esos pasos:
-\begin{equation}\label{eq:omitir}
-  \text{si } s_k^\top y_k\le\varepsilon_c\,\|s_k\|\,\|y_k\|,
-  \qquad\text{entonces } B_{k+1}=B_k .
-\end{equation}
-Así $B_k$ es definida positiva en todas las iteraciones. El costo es que $B_k$
-no incorpora la curvatura negativa de $G$, por lo que no se espera la
-convergencia superlineal de BFGS. Una alternativa estándar es la actualización
-BFGS amortiguada de Powell (Nocedal y Wright, 2006, Procedimiento~18.2), que
-modifica $y_k$ en lugar de omitir el paso; no se usó porque la regla de omisión
-es más simple y resultó suficiente para este problema.
+Con $\theta_k=1$ es la fórmula BFGS usual. Con $\theta_k<1$ el vector $r_k$ se
+acerca a $B_ks_k$ lo necesario para que $s_k^\top r_k=0.2\,s_k^\top B_ks_k>0$,
+y con eso $B_{k+1}$ es definida positiva. La actualización se hace en todas
+las iteraciones. Solo en casos degenerados (una actualización singular o
+una dirección que no es de descenso) la matriz se reinicia a la identidad.
+
+Esta solución tiene un costo. La matriz $B_k$ siempre es definida positiva y
+$G$ no lo es, así que $B_k$ no puede aproximar a $G$ en las direcciones de
+curvatura negativa. El método no ve esa curvatura: está diseñado para llegar
+a puntos KKT, pero no distingue un mínimo de un punto KKT que no lo es. El
+resultado clásico de convergencia global de SQP con búsqueda lineal (Nocedal y
+Wright, 2006, Teorema~18.3) asegura que todo punto límite de los iterados es
+un punto KKT si, entre otras hipótesis, las matrices $B_k$ se mantienen
+acotadas. La actualización amortiguada no garantiza esa hipótesis, y SLSQP
+acepta el paso tras diez reducciones aunque no haya decrecimiento suficiente;
+por eso la llegada a un punto KKT no se da por hecha y se verifica con el
+residuo~\eqref{eq:residuo}. Los resultados de convergencia superlineal de BFGS
+suponen una Hessiana definida positiva en la solución, y aquí no aplican de
+forma directa.
 
 \paragraph{Criterios de convergencia y condiciones de parada.}
-El método se detiene cuando ocurre una de dos cosas.
+SLSQP tiene un solo parámetro de precisión, \texttt{ftol}, que en
+funcionamiento normal usa en dos pruebas de convergencia.
 \begin{itemize}[nosep]
-  \item \emph{Convergencia:} $\|p_k\|_\infty\le\varepsilon$. Como $p_k=0$
-  equivale a que $z_k$ sea un punto KKT, un paso pequeño indica que se está en
-  un punto KKT, con la precisión de la tolerancia.
-  \item \emph{Límite de iteraciones:} $k=k_{\max}$. La ejecución se reporta
-  como no convergida.
+  \item \emph{Antes de la búsqueda lineal:} termina si
+  $|\nabla f_n(z_k)^\top p_k|<\texttt{ftol}$. Por~\eqref{eq:descenso}, esta
+  cantidad vale cero solo cuando $p_k=0$, es decir, cuando $z_k$ es un punto
+  KKT.
+  \item \emph{Después de la búsqueda lineal:} termina si
+  $|f_n(z_{k+1})-f_n(z_k)|<\texttt{ftol}$ o si
+  $\|z_{k+1}-z_k\|_2<\texttt{ftol}$.
 \end{itemize}
-El criterio del paso depende de $B_k$, así que no se acepta por sí solo. En el
-punto final $\bar z$ se calcula el \emph{residuo KKT}, que no depende de $B_k$.
-Para cada variable se toma $g_j=\partial f_n/\partial z_j(\bar z)$ y
+En ambos casos reporta el estado~0, de terminación exitosa. Además se detiene
+con el estado~9 si alcanza el número máximo de iteraciones, \texttt{maxiter},
+y con los estados~2 a~7 si falla la solución del subproblema. Si $B_k$ se ha
+reiniciado varias veces, repite la segunda prueba con la tolerancia
+$10\,\texttt{ftol}$: reporta el estado~0 si se cumple y el estado~8 si no. La
+búsqueda lineal no produce un estado de error: tras diez reducciones acepta el
+punto.
+
+Ninguna de las dos pruebas mide directamente las condiciones KKT. La primera
+depende del cuadrado del tamaño del paso: de las condiciones KKT del
+subproblema se obtiene $|\nabla f_n(z_k)^\top p_k|\ge p_k^\top B_kp_k$, con
+igualdad cuando el paso no llega a una cota nueva, que es lo que ocurre en las
+últimas iteraciones. Si $B_k$ todavía es cercana a la identidad en la
+dirección del paso, un valor de $10^{-6}$ corresponde a un paso y a un
+gradiente del orden de $10^{-3}$, lejos todavía de un punto KKT. Por eso el estado~0 no se acepta por sí solo. En el punto
+final $\bar z$ se calcula el \emph{residuo KKT}, que solo usa el gradiente
+exacto. Para cada variable se toma
+$g_j=\partial f_n/\partial z_j(\bar z)$ y
 \begin{equation}\label{eq:residuo}
   r_j=\begin{cases}
-    |g_j| & \text{si } -1<\bar z_j<1 \quad\text{(debe ser } g_j=0\text{)},\\
+    |g_j| & \text{si } {-1}<\bar z_j<1 \quad\text{(debe ser } g_j=0\text{)},\\
     \max(0,-g_j) & \text{si } \bar z_j=-1 \quad\text{(}\lambda=g_j\ge 0\text{)},\\
     \max(0,\,g_j) & \text{si } \bar z_j=1 \quad\ \ \text{(}\lambda=-g_j\ge 0\text{)},
   \end{cases}
@@ -180,95 +274,124 @@ Para cada variable se toma $g_j=\partial f_n/\partial z_j(\bar z)$ y
 Las expresiones de los multiplicadores salen de la
 estacionariedad~\eqref{eq:kkt_est} con el multiplicador de la cota inactiva
 igual a cero. El punto se acepta como punto KKT si es factible y
-$r(\bar z)\le\varepsilon_{\mathrm{KKT}}$.
+$r(\bar z)\le\varepsilon_{\mathrm{KKT}}$. En el cálculo, una variable se
+considera en una cota cuando está a una distancia de $10^{-8}$ o menos de
+ella. Esa tolerancia es necesaria: SLSQP deja algunas variables activas a una
+distancia de la cota menor que $10^{-10}$, pero no exactamente en ella.
 
 \paragraph{Algoritmo completo.}
+El Algoritmo~1 resume lo que hace SLSQP en este problema. Tiene la estructura
+del SQP con búsqueda lineal del curso (Nocedal y Wright, 2006,
+Algoritmo~18.3), con tres particularidades: el subproblema se resuelve por
+mínimos cuadrados, la actualización es la BFGS amortiguada, y la función de
+mérito se reduce a $f_n$ porque solo hay cotas.
 
-\begin{cuadro_verde}{Algoritmo 1. SQP con búsqueda lineal y BFGS para el problema con cotas}
-\textbf{Datos:} $z_0\in\Omega$, $B_0=\delta I$, y los parámetros
-$c_1$, $\rho$, $\varepsilon$, $\varepsilon_c$, $k_{\max}$.
+\begin{cuadro_verde}{Algoritmo 1. SLSQP para el problema con cotas}
+\textbf{Datos:} $z_0\in\Omega$, la tolerancia \texttt{ftol} y el límite
+\texttt{maxiter}. Se toma $B_0=I$.
 
-\textbf{Para} $k=0,1,2,\dots,k_{\max}-1$:
+\textbf{Para} $k=0,1,2,\dots$:
 \begin{enumerate}[nosep]
-  \item Calcular $\nabla f_n(z_k)=Gz_k+c^{(n)}$.
+  \item Si $k=\texttt{maxiter}$: terminar con el estado~9.
   \item Resolver el subproblema~\eqref{eq:sqp_sub} con
-  cotas~\eqref{eq:sqp_cotas} por el método de conjunto activo; obtener $p_k$
-  y $\lambda_{k+1}$.
-  \item Si $\|p_k\|_\infty\le\varepsilon$: terminar con $z_k$ y
-  $\lambda_{k+1}$ (convergencia).
-  \item Tomar $\alpha=1$; mientras no se cumpla~\eqref{eq:armijo}, hacer
-  $\alpha\leftarrow\rho\,\alpha$. Definir $\alpha_k=\alpha$.
-  \item $z_{k+1}=z_k+\alpha_k p_k$, \ $s_k=\alpha_k p_k$, \
-  $y_k=\nabla f_n(z_{k+1})-\nabla f_n(z_k)$.
-  \item Si $s_k^\top y_k>\varepsilon_c\|s_k\|\|y_k\|$, calcular $B_{k+1}$
-  con~\eqref{eq:bfgs}; si no, $B_{k+1}=B_k$ y contar una actualización omitida.
+  cotas~\eqref{eq:sqp_cotas}, como problema de mínimos cuadrados; obtener
+  $p_k$.
+  \item Si $|\nabla f_n(z_k)^\top p_k|<\texttt{ftol}$: terminar con $z_k$ y el
+  estado~0.
+  \item Tomar $\alpha=1$; mientras no se cumpla~\eqref{eq:armijo}, reducir
+  $\alpha$ (a lo sumo diez veces). Definir $\alpha_k=\alpha$ y
+  $z_{k+1}=z_k+\alpha_kp_k$.
+  \item Si $|f_n(z_{k+1})-f_n(z_k)|<\texttt{ftol}$ o
+  $\|z_{k+1}-z_k\|_2<\texttt{ftol}$: terminar con $z_{k+1}$ y el estado~0.
+  \item Calcular $\nabla f_n(z_{k+1})$, $s_k=z_{k+1}-z_k$ y
+  $y_k=\nabla f_n(z_{k+1})-\nabla f_n(z_k)$, y obtener $B_{k+1}$
+  con~\eqref{eq:bfgs_amortiguado} y~\eqref{eq:bfgs}.
 \end{enumerate}
-\textbf{Al terminar:} calcular el residuo KKT~\eqref{eq:residuo} y clasificar
-el punto con las condiciones de segundo orden
+\textbf{Al terminar (fuera de SciPy):} calcular el residuo
+KKT~\eqref{eq:residuo} y los multiplicadores de las cotas, y clasificar el
+punto con las condiciones de segundo orden
 (Sección~\ref{subsec:segundo_orden}).
 \end{cuadro_verde}
 
 \paragraph{Puntos iniciales.}
 El método es local y el problema puede tener varias soluciones locales, así
 que el Algoritmo~1 se ejecuta desde varios puntos iniciales, todos factibles:
-el centro del cubo, $z=0$; los ocho vértices; y $N$ puntos con distribución
-uniforme en $\Omega$, generados con una semilla fija. La solución reportada
-es el mejor de los puntos finales.
+el centro del cubo, $z=0$, que es el punto central del diseño experimental;
+los ocho vértices, que son las configuraciones extremas; y $N$ puntos con
+distribución uniforme en $\Omega$, generados con una semilla fija, que
+exploran el interior sin sesgo. La solución reportada es el mejor de los
+puntos finales.
 
 \paragraph{Parámetros de configuración.}
-La Tabla~\ref{tab:parametros} reúne los parámetros y la razón de cada valor.
+La Tabla~\ref{tab:parametros} reúne las decisiones de configuración y la razón
+de cada una. Las cuatro últimas filas son valores internos de SLSQP que la
+biblioteca no permite cambiar; se incluyen porque determinan el
+comportamiento del método.
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}
-                  >{\raggedright\arraybackslash}p{2.2cm}
-                  >{\raggedright\arraybackslash}p{10.2cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}
+                  >{\raggedright\arraybackslash}p{2.6cm}
+                  >{\raggedright\arraybackslash}p{9.5cm}@{}}
 \toprule
 Parámetro & Valor & Razón\\
 \midrule
-Matriz inicial $B_0=\delta I$ & $\delta=10^{-2}$ &
-Definida positiva y del orden de magnitud de las segundas derivadas de $f_n$
-(los elementos de $G$ son del orden de $10^{-2}$). Con $B_0=I$ los pasos
-serían unas cien veces más cortos de lo necesario\\[3pt]
-Constante de Armijo $c_1$ & $10^{-4}$ &
-Valor usual: pide un decrecimiento pequeño pero positivo\\[3pt]
-Factor de retroceso $\rho$ & $0.5$ &
-Valor usual: reduce el paso a la mitad en cada intento\\[3pt]
-Tolerancia del paso $\varepsilon$ & $10^{-8}$ &
-Muy por debajo de la precisión de los coeficientes (seis decimales)\\[3pt]
-Umbral de curvatura $\varepsilon_c$ & $10^{-8}$ &
-Evita dividir por un número cercano a cero en~\eqref{eq:bfgs}\\[3pt]
-Máximo de iteraciones $k_{\max}$ & $100$ &
-Protección: un problema de tres variables debe converger en muchas menos\\[3pt]
+Gradiente (\texttt{jac}) & exacto, $Gz+c^{(n)}$ &
+Se conoce de forma cerrada. Sin él, SciPy lo aproxima por diferencias
+finitas, con más evaluaciones de $f_n$ y menos precisión\\[3pt]
+Restricciones (\texttt{bounds}) & $-1\le z_j\le 1$ &
+Las seis desigualdades son cotas; así entran al subproblema como cotas sobre
+el paso y las iteraciones son factibles\\[3pt]
+Tolerancia \texttt{ftol} & $10^{-12}$ &
+El valor por defecto es $10^{-6}$. Las pruebas de parada no miden el residuo
+KKT, y con el valor por defecto SLSQP puede reportar éxito en puntos que no
+son KKT (Sección~\ref{sec:complementario})\\[3pt]
+Máximo de iteraciones \texttt{maxiter} & $100$ &
+Valor por defecto. Protección: un problema de tres variables debe converger
+en muchas menos\\[3pt]
 Tolerancia KKT $\varepsilon_{\mathrm{KKT}}$ & $10^{-6}$ &
-Verificación del punto final, independiente de $B_k$\\[3pt]
+Verificación del punto final, independiente de SLSQP\\[3pt]
+Tolerancia de cota activa & $10^{-8}$ &
+Decide si una variable está en una cota al calcular los multiplicadores, el
+residuo KKT y la clasificación de segundo orden\\[3pt]
 Puntos aleatorios $N$ & $20$ &
-Complementan al centro y a los vértices; la semilla fija los hace
+Complementan al centro y a los vértices; la semilla fija ($2026$) los hace
 reproducibles\\
+\midrule
+Matriz inicial $B_0$ & $I$ & Fijo en la biblioteca\\[3pt]
+Constante de Armijo & $0.1$ & Fijo en la biblioteca\\[3pt]
+Umbral de amortiguamiento & $0.2$ &
+Fijo en la biblioteca; es el del Procedimiento~18.2\\[3pt]
+Reducciones del paso & a lo sumo $10$ & Fijo en la biblioteca\\
 \bottomrule
 \end{tabular}
-\caption{Parámetros de configuración del método SQP.}
+\caption{Configuración del método SLSQP y valores internos de la biblioteca.}
 \label{tab:parametros}
 \end{table}
 
 \paragraph{Ventajas y limitaciones para este problema.}
 \emph{Ventajas.} No necesita convexidad, porque trabaja con $B_k$ definida
-positiva. Solo requiere $f_n$ y su gradiente, que se conocen de forma exacta.
-Las restricciones lineales hacen que los subproblemas las representen sin
-error, que las iteraciones sean factibles y que no se necesite función de
-mérito ni una fase para hallar un punto factible. Entrega los multiplicadores,
-con los que se verifican las condiciones KKT y de segundo orden.
+positiva, y la actualización amortiguada le permite avanzar aunque la
+curvatura sea negativa, sin omitir ninguna actualización. Solo requiere $f_n$ y su
+gradiente, que se conocen de forma exacta. Trata las cotas dentro del
+subproblema, de modo que las iteraciones son factibles y no se necesita una
+fase para hallar un punto factible. Es una implementación probada y de uso
+general.
 
-\emph{Limitaciones.} Es un método local: converge a un punto KKT que depende
-de $z_0$ y no garantiza el óptimo global, por lo que debe ejecutarse desde
-varios puntos y compararse con la referencia. La matriz $B_k$ no puede
-representar la curvatura negativa de $G$, lo que obliga a omitir
-actualizaciones y puede hacer más lenta la convergencia. Un punto KKT que no
-es mínimo es un punto fijo del método si se inicia exactamente en él. Para un
-problema de este tamaño, el método es más elaborado de lo necesario: su valor
-aquí es que es el método general, aplicable a problemas donde la enumeración
-no es posible.
+\emph{Limitaciones.} Es un método local: el punto en el que se detiene
+depende de $z_0$ y no se garantiza el óptimo global, por lo que debe
+ejecutarse desde varios puntos y compararse con la referencia. Como $B_k$ no representa la
+curvatura negativa de $G$, un punto KKT que no es mínimo es un punto de parada
+si se inicia en él. El estado de terminación exitosa no certifica un punto
+KKT, y los multiplicadores de las cotas no se devuelven; ambas cosas se
+verifican aparte. Los valores internos no son configurables. En particular
+$B_0=I$ está mal escalada para $f_n$, cuyas segundas derivadas son del orden
+de $10^{-2}$, y las primeras iteraciones son pasos cortos en la dirección de
+máximo descenso. Las pruebas de parada son absolutas, así que el
+comportamiento depende de la escala de $f_n$. Para un problema de este tamaño,
+el método es más elaborado de lo necesario: su valor aquí es que es el método
+general, aplicable a problemas donde la enumeración no es posible.
 
 % =====================================================================
 \subsection{Método de referencia: enumeración de conjuntos activos}
@@ -326,61 +449,21 @@ dos; y $1.326\times10^{-6}$ para las tres). El óptimo global es el punto de la
 lista con menor valor de $f_n$.
 
 \paragraph{Criterios de parada y parámetros.}
-El método termina al revisar las 27 combinaciones. Su único parámetro es la
-tolerancia $10^{-9}$ con la que se comparan las desigualdades de los dos
-filtros, para que el redondeo no descarte un punto que está exactamente en
-una cota o que tiene un multiplicador nulo.
+El método termina al revisar las 27 combinaciones. Las desigualdades de los
+dos filtros se comparan con una tolerancia de $10^{-9}$, para que el redondeo
+no descarte un punto que está exactamente en una cota o que tiene un
+multiplicador nulo. Con la misma tolerancia, si una variable que se supuso
+libre queda sobre una cota, la combinación se descarta, porque ese punto
+aparece en la combinación que tiene esa variable fija; en este problema ese
+caso no se presenta. La clasificación de segundo orden usa la tolerancia de
+cota activa, $10^{-8}$.
 
 \paragraph{Ventajas y limitaciones.}
 \emph{Ventajas.} Encuentra todos los puntos KKT, certifica el óptimo global,
-no depende de un punto inicial y no tiene parámetros que ajustar.
+no depende de un punto inicial y no tiene parámetros que ajustar más allá de
+las tolerancias numéricas.
 \emph{Limitaciones.} Solo sirve para programas cuadráticos, porque necesita
 que la estacionariedad sea lineal, y el número de combinaciones crece como
 $3^m$ con el número de variables: es viable con 3 variables (27 casos), pero
 no con 30 (más de $10^{14}$). No es un método general de programación no
 lineal; aquí se usa como referencia para verificar al algoritmo principal.
-
-% =====================================================================
-\subsection{Método de contraste: SLSQP de SciPy}\label{subsec:slsqp}
-
-Para comprobar la implementación propia, el problema también se resuelve con
-el método \texttt{SLSQP} de \texttt{scipy.optimize.minimize}, desde los mismos
-puntos iniciales.
-
-\paragraph{Método que hay detrás.}
-SLSQP (\emph{Sequential Least SQuares Programming}) es la implementación de
-Kraft (1988) de un método SQP. Coincide con el Algoritmo~1 en la estructura:
-en cada iteración resuelve un subproblema cuadrático con las restricciones
-linealizadas, usa una aproximación BFGS de la Hessiana de la función
-lagrangiana y determina el paso con una búsqueda lineal. Difiere en tres
-aspectos:
-\begin{itemize}[nosep]
-  \item \emph{Subproblema.} La aproximación se guarda factorizada,
-  $B_k=LDL^\top$, y el subproblema se reescribe como un problema de mínimos
-  cuadrados lineales con restricciones, que se resuelve con el algoritmo de
-  Lawson y Hanson. De ahí viene el nombre del método.
-  \item \emph{Actualización de $B_k$.} Usa una fórmula BFGS modificada que
-  mantiene $B_k$ definida positiva aunque falle la condición de curvatura, en
-  lugar de omitir la actualización.
-  \item \emph{Búsqueda lineal.} Usa una función de mérito con penalización
-  $\ell_1$ de las restricciones, necesaria en problemas con restricciones no
-  lineales. En este problema las cotas siempre se cumplen y la penalización
-  vale cero.
-\end{itemize}
-
-\paragraph{Decisiones de configuración.}
-Se entrega el gradiente exacto (\texttt{jac}), para que la biblioteca no lo
-aproxime por diferencias finitas y la comparación con el SQP propio sea justa.
-Las restricciones se pasan como cotas (\texttt{bounds}), no como restricciones
-generales. La tolerancia de parada \texttt{ftol}, que se aplica al cambio de la
-función objetivo, se fija en $10^{-12}$ en lugar del valor por defecto
-$10^{-6}$, porque $f_n$ toma valores del orden de $10^{-2}$; y
-\texttt{maxiter} se deja en $100$. El criterio de parada es distinto al del
-Algoritmo~1, de modo que el número de iteraciones de los dos métodos no es
-directamente comparable; lo que se compara es el punto final.
-
-\paragraph{Ventajas y limitaciones.}
-Es una implementación probada y de uso general, pero comparte la limitación
-principal del SQP propio: es un método local. Para comparar en igualdad de
-condiciones, los multiplicadores y el residuo KKT de sus puntos finales se
-calculan con~\eqref{eq:residuo}, igual que para el SQP propio.

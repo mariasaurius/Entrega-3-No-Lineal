@@ -1,0 +1,7 @@
+# Resultados del informe obtenidos con Python 3.13, numpy 2.5.4, scipy 1.18.1
+# y matplotlib 3.11.2. SLSQP se describe en el informe segun SciPy 1.18.1; se
+# pide scipy >= 1.16 porque las versiones anteriores usan otra implementacion
+# interna de SLSQP y el numero de iteraciones podria cambiar.
+numpy>=1.26
+scipy>=1.16
+matplotlib>=3.8

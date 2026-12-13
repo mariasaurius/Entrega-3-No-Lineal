@@ -20,3 +20,9 @@
 
 # PDF generado (se compila en Overleaf)
 main.pdf
+
+# Python
+__pycache__/
+
+# Vista previa local del informe (no es la version de Overleaf)
+vista_previa.pdf

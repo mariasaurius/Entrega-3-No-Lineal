@@ -53,16 +53,17 @@
   {Tener una prueba para decidir si un punto KKT es una solución local.};
 % 8
 \node[que, below=of e] (h)
-  {\textbf{Sección~\ref{sec:algoritmos}.} Se eligen SQP desde varios puntos
-   iniciales y la enumeración de conjuntos activos.};
+  {\textbf{Sección~\ref{sec:algoritmos}.} Se describen los dos métodos: SQP
+   (implementación SLSQP de SciPy) desde varios puntos iniciales y la
+   enumeración de conjuntos activos.};
 \node[para, right=of h] (h2)
   {Encontrar los puntos KKT numéricamente y asegurar cuál es el óptimo
    global.};
 % 9
 \node[que, below=of h] (i)
   {\textbf{Secciones~\ref{sec:implementacion} a~\ref{sec:verificacion}.}
-   Se implementan los algoritmos, se resuelve el problema y se verifica la
-   solución.};
+   Se implementa la enumeración, se configura y ejecuta SLSQP, se resuelve
+   el problema y se verifica la solución.};
 \node[para, right=of i] (i2)
   {Obtener la configuración de la boquilla con mayor eficiencia para $n=1$ y
    $n=2$.};

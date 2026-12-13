@@ -1,0 +1,55 @@
+n,estado_z1,estado_z2,estado_z3,z1,z2,z3,resultado
+1,-1,-1,-1,-1.0,-1.0,-1.0,descartado: multiplicador negativo
+1,-1,-1,0,-1.0,-1.0,1.066522,descartado: no factible
+1,-1,-1,1,-1.0,-1.0,1.0,descartado: multiplicador negativo
+1,-1,0,-1,-1.0,-0.157942,-1.0,punto KKT
+1,-1,0,0,-1.0,-0.891084,1.091076,descartado: no factible
+1,-1,0,1,-1.0,-0.859152,1.0,descartado: multiplicador negativo
+1,-1,1,-1,-1.0,1.0,-1.0,descartado: multiplicador negativo
+1,-1,1,0,-1.0,1.0,1.517403,descartado: no factible
+1,-1,1,1,-1.0,1.0,1.0,descartado: multiplicador negativo
+1,0,-1,-1,0.654988,-1.0,-1.0,punto KKT
+1,0,-1,0,0.86325,-1.0,1.473134,descartado: no factible
+1,0,-1,1,0.823407,-1.0,1.0,descartado: multiplicador negativo
+1,0,0,-1,0.617364,-1.228984,-1.0,descartado: no factible
+1,0,0,0,0.670091,-2.034452,1.197774,descartado: no factible
+1,0,0,1,0.665346,-1.96197,1.0,descartado: no factible
+1,0,1,-1,0.983609,1.0,-1.0,descartado: multiplicador negativo
+1,0,1,0,1.236702,1.0,2.005513,descartado: no factible
+1,0,1,1,1.152028,1.0,1.0,descartado: no factible
+1,1,-1,-1,1.0,-1.0,-1.0,punto KKT
+1,1,-1,0,1.0,-1.0,1.502977,descartado: no factible
+1,1,-1,1,1.0,-1.0,1.0,descartado: multiplicador negativo
+1,1,0,-1,1.0,-1.482372,-1.0,descartado: no factible
+1,1,0,0,1.0,-2.260313,1.218851,descartado: no factible
+1,1,0,1,1.0,-2.183583,1.0,descartado: no factible
+1,1,1,-1,1.0,1.0,-1.0,descartado: multiplicador negativo
+1,1,1,0,1.0,1.0,1.953858,descartado: no factible
+1,1,1,1,1.0,1.0,1.0,descartado: multiplicador negativo
+2,-1,-1,-1,-1.0,-1.0,-1.0,descartado: multiplicador negativo
+2,-1,-1,0,-1.0,-1.0,1.034463,descartado: no factible
+2,-1,-1,1,-1.0,-1.0,1.0,descartado: multiplicador negativo
+2,-1,0,-1,-1.0,-0.66542,-1.0,punto KKT
+2,-1,0,0,-1.0,-1.350973,0.955339,descartado: no factible
+2,-1,0,1,-1.0,-1.366631,1.0,descartado: no factible
+2,-1,1,-1,-1.0,1.0,-1.0,descartado: multiplicador negativo
+2,-1,1,0,-1.0,1.0,1.485345,descartado: no factible
+2,-1,1,1,-1.0,1.0,1.0,descartado: multiplicador negativo
+2,0,-1,-1,0.761023,-1.0,-1.0,punto KKT
+2,0,-1,0,0.96852,-1.0,1.464048,descartado: no factible
+2,0,-1,1,0.929442,-1.0,1.0,descartado: multiplicador negativo
+2,0,0,-1,0.637792,-1.749991,-1.0,descartado: no factible
+2,0,0,0,0.687289,-2.506115,1.063136,descartado: no factible
+2,0,0,1,0.685774,-2.482976,1.0,descartado: no factible
+2,0,1,-1,1.089644,1.0,-1.0,descartado: no factible
+2,0,1,0,1.341972,1.0,1.996428,descartado: no factible
+2,0,1,1,1.258063,1.0,1.0,descartado: no factible
+2,1,-1,-1,1.0,-1.0,-1.0,punto KKT
+2,1,-1,0,1.0,-1.0,1.470918,descartado: no factible
+2,1,-1,1,1.0,-1.0,1.0,descartado: multiplicador negativo
+2,1,0,-1,1.0,-1.98985,-1.0,descartado: no factible
+2,1,0,0,1.0,-2.720202,1.083115,descartado: no factible
+2,1,0,1,1.0,-2.691061,1.0,descartado: no factible
+2,1,1,-1,1.0,1.0,-1.0,descartado: multiplicador negativo
+2,1,1,0,1.0,1.0,1.9218,descartado: no factible
+2,1,1,1,1.0,1.0,1.0,descartado: multiplicador negativo

@@ -28,7 +28,8 @@ secciones siguientes.
 % ---------------------------------------------------------------------
 \subsection{Forma estándar del problema}\label{subsec:forma_kkt}
 
-Las condiciones KKT del curso están enunciadas para problemas de minimización
+Las condiciones KKT del curso (Muñoz, 2026; Nocedal y Wright, 2006, cap.~12)
+están enunciadas para problemas de minimización
 con restricciones $c_i(z)\ge 0$. El modelo~\eqref{eq:Pn} se lleva a esa forma
 con dos cambios de escritura que no alteran el problema. Primero, se minimiza
 \begin{equation}\label{eq:fn}
@@ -147,7 +148,8 @@ Sección~\ref{subsec:enumeracion}.
 \label{subsec:licq}
 
 \paragraph{Por qué se necesita.}
-El teorema de condiciones necesarias de primer orden afirma que una solución
+El teorema de condiciones necesarias de primer orden (Nocedal y Wright, 2006,
+Teorema~12.1) afirma que una solución
 local $z^*$ cumple las condiciones KKT \emph{si} en $z^*$ se cumple una
 cualificación de restricciones. La que usa el curso es la LICQ: los gradientes
 de las restricciones activas, $\{\nabla c_i(z):i\in\mathcal{A}(z)\}$, deben
@@ -235,7 +237,7 @@ que abre hacia abajo cuando solo cambia el diámetro.
 
 Como las condiciones KKT no distinguen un mínimo de un punto de silla, se
 necesita una prueba adicional. El teorema de condiciones suficientes de
-segundo orden dice que un punto KKT $z^*$ es una solución local estricta si
+segundo orden (Nocedal y Wright, 2006, Teorema~12.6) dice que un punto KKT $z^*$ es una solución local estricta si
 \[
   w^\top\nabla^2_{zz}\mathcal{L}(z^*,\lambda^*)\,w=w^\top G\,w>0
 \]
@@ -289,8 +291,9 @@ solución local con menor valor de $f_n$, es decir, la de mayor eficiencia.
 \subsection{De la teoría al algoritmo}\label{subsec:resumen_kkt}
 
 La Tabla~\ref{tab:resumen_kkt} reúne los resultados de esta sección y lo que
-cada uno exige del método de solución. Con estos requisitos se eligen los
-algoritmos en la Sección~\ref{sec:algoritmos}.
+cada uno exige del método de solución. Estos requisitos justifican los dos
+métodos elegidos en la segunda entrega, que se describen en la
+Sección~\ref{sec:algoritmos}.
 
 \begin{table}[H]
 \centering

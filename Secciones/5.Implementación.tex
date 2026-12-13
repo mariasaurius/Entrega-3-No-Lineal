@@ -1,58 +1,535 @@
 % =====================================================================
 % Sección 5. Implementación computacional
 % (punto 2.3 de las directrices de la tercera entrega)
+% Todo lo que se afirma aquí corresponde al código de la carpeta Codigo/.
+% Los dos fragmentos de código están copiados de modelo.py y sqp_scipy.py:
+% si se cambia el código, hay que actualizarlos.
 % El encabezado \section y la etiqueta sec:implementacion están en main.tex
 % =====================================================================
+La implementación resuelve el problema~\eqref{eq:Pmin} tal como quedó
+formulado: todo el cálculo se hace en las variables codificadas $z$, y la
+conversión a grados y milímetros se aplica solo al reportar los resultados.
+El número de boquillas no es una variable del código de optimización: las
+funciones del modelo que dependen de $n$ lo reciben como argumento, se
+resuelve un problema para $n=1$ y otro
+para $n=2$, y al final se comparan los dos óptimos.
+
 \subsection{Lenguaje, bibliotecas y herramientas}\label{subsec:herramientas}
 
-\begin{pendiente}
-Lenguaje y versión, bibliotecas con su versión y su papel (cálculo numérico,
-contraste con SLSQP, gráficas), todas citadas en las referencias.
-\end{pendiente}
+El código está escrito en Python~3.13. La
+Tabla~\ref{tab:bibliotecas} muestra las bibliotecas que usa y el papel de
+cada una. Además se usan módulos de la biblioteca estándar de Python
+(\texttt{itertools}, \texttt{csv}, \texttt{time}, \texttt{os} y
+\texttt{sys}). Los resultados se obtuvieron en un computador con Windows~11.
+El código se ejecuta desde una terminal con el intérprete de Python, y las
+bibliotecas se instalan con \texttt{pip}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}
+                  >{\raggedright\arraybackslash}p{1.6cm}
+                  >{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+Biblioteca & Versión & Uso en el proyecto\\
+\midrule
+NumPy (Harris et al., 2020) & 2.5.4 &
+Vectores y matrices; solución de los sistemas lineales de la enumeración
+(\texttt{numpy.linalg.solve}); valores propios para las condiciones de
+segundo orden (\texttt{numpy.linalg.eigvalsh}); generación de los puntos
+iniciales aleatorios\\[3pt]
+SciPy (Virtanen et al., 2020) & 1.18.1 &
+Algoritmo principal: función \texttt{minimize} del módulo
+\texttt{scipy.optimize} con el método \texttt{SLSQP}
+(Sección~\ref{subsec:sqp})\\[3pt]
+Matplotlib (Hunter, 2007) & 3.11.2 &
+Figuras de la evolución del algoritmo y mapa de eficiencia\\
+\bottomrule
+\end{tabular}
+\caption{Bibliotecas usadas y versiones con las que se obtuvieron los
+resultados.}
+\label{tab:bibliotecas}
+\end{table}
+
+El método de referencia, la enumeración de conjuntos activos, es código
+propio y solo necesita NumPy. No se usó diferenciación automática, porque el
+gradiente y la Hessiana de $f_n$ se conocen de forma cerrada. Las versiones
+quedan escritas al inicio del archivo \texttt{resultados/resumen.txt} cada vez
+que se ejecuta el código. El archivo \texttt{requirements.txt} pide como
+mínimo NumPy~1.26, SciPy~1.16 y Matplotlib~3.8, y el código necesita
+Python~3.11 o posterior. La versión mínima de SciPy no es arbitraria: las
+versiones anteriores a la~1.16 usan otra implementación interna de SLSQP
+(el código original en Fortran, que en esa versión se reescribió en C), y con
+ellas el número de iteraciones podría cambiar.
 
 \subsection{Organización del código}\label{subsec:organizacion}
 
-\begin{pendiente}
-Tabla archivo $\rightarrow$ contenido: modelo, enumeración de referencia, SQP
-propio, experimentos (tablas y figuras), \texttt{requirements.txt} y
-\texttt{README}. Enlace o ubicación del código entregado.
-\end{pendiente}
+El código se entrega junto con este documento, en la carpeta
+\texttt{Codigo}. Está dividido en un archivo para el modelo, uno para cada
+método y uno que ejecuta los experimentos (Tabla~\ref{tab:archivos}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}
+                  >{\raggedright\arraybackslash}p{12.1cm}@{}}
+\toprule
+Archivo & Contenido\\
+\midrule
+\texttt{modelo.py} &
+Datos de entrada (coeficientes de la Tabla~\ref{tab:coef_cod}), función
+objetivo, gradiente y Hessiana, cambio entre variables codificadas y físicas,
+y las funciones de verificación: factibilidad, multiplicadores, residuo KKT y
+condiciones de segundo orden\\[3pt]
+\texttt{enumeracion.py} &
+Método de referencia: enumeración de los 27 conjuntos activos con solución
+directa del sistema KKT (Sección~\ref{subsec:enumeracion})\\[3pt]
+\texttt{sqp\_scipy.py} &
+Algoritmo principal: configura y ejecuta SLSQP desde un punto inicial, y
+calcula lo que SciPy no entrega (trayectoria, residuo KKT y multiplicadores
+de las cotas)\\[3pt]
+\texttt{experimentos.py} &
+Ejecuta los dos métodos, comprueba el criterio de éxito y genera todas las
+tablas, las figuras y el resumen de resultados\\[3pt]
+\texttt{requirements.txt} & Bibliotecas necesarias\\[3pt]
+\texttt{README.md} &
+Instrucciones de instalación y de ejecución, y lista de los archivos que se
+generan\\[3pt]
+\texttt{resultados/} & Salida de \texttt{experimentos.py}\\
+\bottomrule
+\end{tabular}
+\caption{Archivos del código entregado.}
+\label{tab:archivos}
+\end{table}
+
+El archivo \texttt{modelo.py} no depende de los demás. Los archivos
+\texttt{enumeracion.py} y \texttt{sqp\_scipy.py} lo usan, y
+\texttt{experimentos.py} usa los tres. Así, el modelo y las funciones de
+verificación están escritos una sola vez, y los dos métodos trabajan con la
+misma función objetivo y el mismo gradiente. Cada función tiene un comentario
+inicial que dice qué calcula, y cada archivo se puede ejecutar por separado
+como prueba rápida.
 
 \subsection{Modelo: variables, parámetros, función objetivo y restricciones}
 \label{subsec:impl_modelo}
 
-\begin{pendiente}
-Cómo se representan en el código las variables codificadas $z$, los
-coeficientes de la Tabla~\ref{tab:coef_cod}, la función $f_n$, las seis cotas
-y la conversión a unidades físicas~\eqref{eq:Tinv}.
-\end{pendiente}
+La Tabla~\ref{tab:nombres} relaciona cada elemento de la formulación con su
+nombre en \texttt{modelo.py}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.4cm}
+                  >{\raggedright\arraybackslash}p{4.4cm}
+                  >{\raggedright\arraybackslash}p{6.2cm}@{}}
+\toprule
+Elemento de la formulación & En el código & Observación\\
+\midrule
+Variables $z=(z_1,z_2,z_3)^\top$ & arreglo de NumPy de tres componentes &
+Siempre codificadas\\[3pt]
+Número de boquillas $n$ & argumento \texttt{n} de las funciones &
+Vale 1 o 2\\[3pt]
+Constante $\beta_0^{(n)}$ y coeficientes lineales $\beta_j^{(n)}$ &
+\texttt{BETA0[n]}, \texttt{BETA\_LIN[n]} &
+Los únicos que dependen de $n$\\[3pt]
+Interacciones $\beta_{12},\beta_{13},\beta_{23}$ &
+\texttt{BETA\_12}, \texttt{BETA\_13}, \texttt{BETA\_23} & Comunes a $n=1$ y $n=2$\\[3pt]
+Cuadráticos $\beta_{11},\beta_{22},\beta_{33}$ &
+\texttt{BETA\_11}, \texttt{BETA\_22}, \texttt{BETA\_33} & Comunes a $n=1$ y $n=2$\\[3pt]
+Hessiana $G$~\eqref{eq:G} & \texttt{G} &
+Se construye a partir de los coeficientes\\[3pt]
+Vector $c^{(n)}$~\eqref{eq:fn_qp} & \texttt{c\_lineal(n)} &
+$c^{(n)}=-(\beta_1^{(n)},\beta_2^{(n)},\beta_3^{(n)})^\top$\\[3pt]
+Eficiencia $\eta_n(z)$~\eqref{eq:eta_cod} & \texttt{eta(z, n)} &
+Fracción entre 0 y 1\\[3pt]
+Función objetivo $f_n(z)$~\eqref{eq:fn} & \texttt{f(z, n)} & $f_n=-\eta_n$\\[3pt]
+Cotas $-1\le z_j\le 1$ & \texttt{COTA\_INF}, \texttt{COTA\_SUP} &
+Vectores $(-1,-1,-1)$ y $(1,1,1)$\\[3pt]
+Transformación $T^{-1}$~\eqref{eq:Tinv} & \texttt{a\_fisicas(z)} &
+$x=\texttt{CENTRO}+\texttt{ESCALA}\cdot z$, componente a componente\\[3pt]
+Transformación $T$~\eqref{eq:T} & \texttt{a\_codificadas(x)} &
+Solo se usa para codificar el punto de los autores\\
+\bottomrule
+\end{tabular}
+\caption{Correspondencia entre la formulación y el código.}
+\label{tab:nombres}
+\end{table}
+
+\paragraph{Parámetros.}
+Los únicos datos de entrada son los diez coeficientes de cada modelo
+(Tabla~\ref{tab:coef_cod}), escritos como constantes con los seis decimales
+del artículo, y los centros y las escalas de la codificación,
+$\texttt{CENTRO}=(92.5,\,12,\,50)$ y $\texttt{ESCALA}=(2.5,\,2,\,10)$. No se
+leen archivos de datos.
+
+\paragraph{Función objetivo.}
+La eficiencia no se programa término a término, sino en la forma
+matricial~\eqref{eq:fn_qp}. La razón es que la misma matriz $G$ se usa
+después en el gradiente, en los sistemas lineales de la enumeración y en las
+condiciones de segundo orden. Al escribirla una sola vez, la función, el
+gradiente y la Hessiana no pueden quedar con coeficientes distintos. Primero
+se arma la Hessiana de $\eta_n$, que es la matriz $H$ de~\eqref{eq:H_cod}. El
+término $\beta_{jj}z_j^2$ aporta $2\beta_{jj}$ a la diagonal, porque su
+segunda derivada respecto a $z_j$ es $2\beta_{jj}$. El término
+$\beta_{jk}z_jz_k$ aporta $\beta_{jk}$ a las posiciones $(j,k)$ y $(k,j)$.
+Después se toma $G=-H$, porque $f_n=-\eta_n$. El fragmento siguiente reúne las
+líneas principales de \texttt{modelo.py}, sin los comentarios.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=Pycode]
+_HESS_ETA = np.array([
+    [2 * BETA_11, BETA_12, BETA_13],
+    [BETA_12, 2 * BETA_22, BETA_23],
+    [BETA_13, BETA_23, 2 * BETA_33],
+])
+G = -_HESS_ETA
+
+def eta(z, n):
+    z = np.asarray(z, dtype=float)
+    return BETA0[n] + BETA_LIN[n] @ z + 0.5 * z @ _HESS_ETA @ z
+
+def f(z, n):
+    return -eta(z, n)
+
+def grad_f(z, n):
+    return G @ np.asarray(z, dtype=float) + c_lineal(n)
+\end{lstlisting}
+\end{minipage}
+
+Para comprobar que la forma matricial está bien armada, el código también
+tiene el polinomio~\eqref{eq:eta_cod} escrito término a término, y compara
+las dos versiones en 100 puntos aleatorios del cubo (50 para cada $n$). La
+diferencia máxima es $2.22\times10^{-16}$, que es el redondeo de la
+aritmética de punto flotante. Como segunda comprobación, el modelo de dos
+boquillas evaluado en la configuración de los autores, $(95,14,40)$, es
+decir $z=(1,1,-1)$, da $66.19$\,\%, el valor del artículo.
+
+\paragraph{Restricciones.}
+Las seis desigualdades de la Tabla~\ref{tab:activas} son cotas sobre las
+variables. No se programan como funciones $c_i(z)$: se guardan como los
+vectores de cotas inferiores y superiores y se entregan a SciPy en el
+argumento \texttt{bounds} (Sección~\ref{subsec:impl_ejecucion}). Es la forma
+directa de describir este problema: no hay que programar seis funciones ni
+sus gradientes, y SLSQP las trata como cotas sobre el paso
+(Sección~\ref{subsec:sqp}). SciPy también acepta restricciones generales, y
+solo para ellas devuelve multiplicadores; aquí se calculan aparte con el
+gradiente exacto, de modo que no dependen del optimizador. Tres funciones trabajan con
+ellas. La función \texttt{es\_factible} comprueba las seis cotas,
+\texttt{violacion} devuelve la mayor violación (cero si el punto es
+factible) y \texttt{estado\_variables} dice si cada variable está en su cota
+inferior, en la superior o libre. No hay restricciones de igualdad.
 
 \subsection{Gradiente y Hessiana}\label{subsec:impl_gradiente}
 
-\begin{pendiente}
-Gradiente exacto $\nabla f_n(z)=Gz+c^{(n)}$ y Hessiana constante $G$;
-comprobación del gradiente (diferencias finitas o diferenciación automática) y
-error máximo obtenido.
-\end{pendiente}
+El gradiente se calcula con su expresión exacta,
+$\nabla f_n(z)=Gz+c^{(n)}$ (función \texttt{grad\_f}), y la Hessiana es la
+matriz constante $G$ (función \texttt{hess\_f}). Cada método usa algo
+distinto:
+\begin{itemize}[nosep]
+  \item SLSQP recibe el gradiente exacto y no usa la Hessiana: la reemplaza
+  por la aproximación $B_k$ (Sección~\ref{subsec:sqp}).
+  \item La enumeración usa $G$ de forma directa, en las submatrices $G_{FF}$
+  y $G_{FA}$ del sistema~\eqref{eq:sistema_F}.
+  \item La verificación usa el gradiente para calcular el residuo KKT y los
+  multiplicadores~\eqref{eq:residuo}, y los valores propios de $G_{FF}$ para
+  las condiciones de segundo orden (Sección~\ref{subsec:segundo_orden}).
+\end{itemize}
+
+El gradiente se comprobó con diferencias finitas centrales,
+\[
+  \frac{\partial f_n}{\partial z_j}(z)\approx
+  \frac{f_n(z+h\,e_j)-f_n(z-h\,e_j)}{2h},\qquad h=10^{-6},
+\]
+en 100 puntos aleatorios del cubo (50 para cada $n$). Para una función
+cuadrática esta fórmula no tiene error de truncamiento: los términos de
+segundo orden de $f_n(z+h\,e_j)$ y de $f_n(z-h\,e_j)$ son iguales y se
+cancelan en la resta. La diferencia con el gradiente exacto es entonces solo
+redondeo. La diferencia máxima fue $9.17\times10^{-11}$, del orden esperado:
+el redondeo de $f_n$, cercano a $10^{-16}$, dividido entre $2h$. Por eso no
+conviene un $h$ más pequeño: solo aumentaría el efecto del redondeo. La
+Hessiana no necesita una comprobación
+aparte, porque sale de los mismos coeficientes que la función objetivo, y la
+comparación con el polinomio término a término ya los verifica.
 
 \subsection{Configuración y ejecución de los algoritmos}
 \label{subsec:impl_ejecucion}
 
-\begin{pendiente}
-Cómo se ejecuta cada método (enumeración, SQP propio, SLSQP) y qué registra
-cada ejecución. Instrucciones para reproducir los resultados.
-\end{pendiente}
+\paragraph{Algoritmo principal.}
+La función \texttt{resolver} de \texttt{sqp\_scipy.py} ejecuta SLSQP desde
+un punto inicial. La llamada a SciPy, con la configuración principal, es la
+siguiente.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=Pycode]
+OPCIONES_SLSQP = {"ftol": 1e-12, "maxiter": 100}
+
+res = minimize(
+    fun=modelo.f,                    # funcion objetivo f_n(z)
+    x0=z0,                           # punto inicial
+    args=(n,),                       # numero de boquillas
+    jac=modelo.grad_f,               # gradiente exacto
+    method="SLSQP",
+    bounds=list(zip(modelo.COTA_INF, modelo.COTA_SUP)),   # -1 <= z_j <= 1
+    options=OPCIONES_SLSQP,
+    callback=lambda zk: trayectoria.append(np.array(zk, dtype=float)),
+)
+\end{lstlisting}
+\end{minipage}
+
+Las decisiones de configuración están en tres argumentos, y todas están
+justificadas en la Tabla~\ref{tab:parametros}: el gradiente exacto en
+\texttt{jac}, las seis restricciones como cotas en \texttt{bounds}, y la
+tolerancia y el límite de iteraciones en \texttt{options}. El argumento
+\texttt{callback} es una función que SciPy llama una vez por iteración con el
+punto en el que va el método. Aquí esa función solo guarda el punto en una
+lista, para reconstruir después la trayectoria; no cambia el método. En
+adelante se le llama función de registro. En el código, \texttt{resolver}
+tiene además dos argumentos opcionales que permiten cambiar \texttt{ftol} o
+quitar el gradiente exacto. Solo se usan en el análisis complementario
+(Sección~\ref{sec:complementario}).
+
+De cada ejecución se registra información de dos orígenes.
+\begin{itemize}[nosep]
+  \item \emph{Lo que entrega SciPy:} el punto final, el valor de $f_n$, el
+  estado de terminación con su mensaje, el número de iteraciones y el número
+  de evaluaciones de $f_n$ y del gradiente. Además se mide el tiempo de la
+  llamada, una sola vez, con \texttt{time.perf\_counter}.
+  \item \emph{Lo que se calcula aparte, con \texttt{modelo.py}:} la violación
+  de las cotas, el residuo KKT~\eqref{eq:residuo}, los multiplicadores de las
+  cotas (que SciPy no devuelve) y la clasificación de segundo orden del punto
+  final; y, para cada punto de la trayectoria, el valor de $f_n$, el residuo
+  KKT, la violación de las cotas y la longitud del paso,
+  $\|z_{k+1}-z_k\|_2=\alpha_k\|p_k\|_2$ (no es el factor $\alpha_k$ de la
+  búsqueda lineal).
+\end{itemize}
+Los multiplicadores se guardan en dos vectores: \texttt{lam\_inf} tiene los
+de las cotas inferiores ($\lambda_1$, $\lambda_3$ y $\lambda_5$ de la
+Tabla~\ref{tab:activas}) y \texttt{lam\_sup} los de las superiores
+($\lambda_2$, $\lambda_4$ y $\lambda_6$). En
+\texttt{slsqp\_ejecuciones.csv}, las columnas \texttt{lam\_z1},
+\texttt{lam\_z2} y \texttt{lam\_z3} tienen el multiplicador de la cota activa
+de cada variable (cero si la variable está libre). Si un punto final no pasa
+la verificación, el código no se detiene: lo marca como \emph{no es punto
+KKT} y el criterio de éxito queda como no cumplido.
+
+Dos detalles de SciPy afectan la lectura de estos registros, y el código los
+tiene en cuenta.
+\begin{itemize}[nosep]
+  \item \emph{La última iteración no da un paso.} En las 58 ejecuciones
+  SLSQP terminó con la prueba anterior a la búsqueda lineal (paso~3 del
+  Algoritmo~1). En esa iteración solo se comprueba el criterio de parada y el
+  punto no se mueve. Por eso una ejecución con $N$ iteraciones reportadas
+  tiene $N-1$ pasos. SciPy llama a la función de registro también en esa
+  iteración, con el mismo punto, y el código quita esa repetición. Si la
+  parada ocurriera con la prueba posterior a la búsqueda lineal (paso~5), no
+  habría repetición; por eso el código quita el último punto solo cuando está
+  repetido.
+  \item \emph{La función de registro recibe un punto de prueba.} SciPy la
+  llama con el punto del paso completo, $z_k+p_k$, antes de saber si la
+  búsqueda lineal lo acepta. Ese punto es $z_{k+1}$ solo si el paso no se
+  reduce. Para confirmarlo se usan los contadores de SciPy. Si ningún paso se
+  reduce, hay una evaluación de $f_n$ en $z_0$ y una por cada paso: en total,
+  tantas evaluaciones como iteraciones reportadas. El código comprueba esa
+  igualdad en cada ejecución, y se cumplió en las 58. Por lo tanto, los
+  puntos registrados son los iterados $z_k$ del método, y $\alpha_k=1$ en
+  todos los pasos de estas ejecuciones.
+\end{itemize}
+
+\paragraph{Método de referencia.}
+La función \texttt{enumerar\_puntos\_kkt} de \texttt{enumeracion.py} recorre
+las 27 combinaciones. En cada una que tiene variables libres resuelve el
+sistema~\eqref{eq:sistema_F} con \texttt{numpy.linalg.solve}; en los ocho
+vértices no hay sistema que resolver. Después aplica los dos filtros de la
+Sección~\ref{subsec:enumeracion} y, si el punto los pasa, calcula sus
+multiplicadores y lo clasifica con las mismas funciones de
+\texttt{modelo.py} que se usan para SLSQP. Devuelve los puntos KKT ordenados
+por valor de $f_n$, de modo que el primero es el óptimo global, y un registro
+de lo que ocurrió en cada combinación.
+
+\paragraph{Experimentos y reproducción de los resultados.}
+El archivo \texttt{experimentos.py} ejecuta todo en orden: comprueba el
+modelo, ejecuta la enumeración, ejecuta SLSQP desde todos los puntos
+iniciales para $n=1$ y $n=2$, evalúa el criterio de éxito, dibuja las figuras
+y hace el análisis complementario. El criterio de éxito es el que se definió
+en la segunda entrega y tiene dos partes. Primera: todas las ejecuciones de
+SLSQP terminan en un punto KKT de la lista de referencia. Segunda: la mejor
+de ellas coincide con el óptimo global que certifica la enumeración. Para
+reproducir los resultados basta instalar las
+bibliotecas y ejecutarlo desde la carpeta del código:
+
+\begin{lstlisting}[style=Pysalida]
+pip install -r requirements.txt
+python experimentos.py
+\end{lstlisting}
+
+La ejecución tarda unos segundos y escribe en la carpeta
+\texttt{resultados} los archivos de la Tabla~\ref{tab:salidas}. Todas las
+tablas y figuras de las Secciones~\ref{sec:resultados}
+a~\ref{sec:complementario} salen de esos archivos. Los puntos aleatorios se
+generan con una semilla fija. Por eso, con las versiones de la
+Tabla~\ref{tab:bibliotecas}, una nueva ejecución reproduce los mismos
+números; lo único que cambia son los tiempos, que dependen del equipo.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.6cm}
+                  >{\raggedright\arraybackslash}p{8.4cm}@{}}
+\toprule
+Archivo & Contenido\\
+\midrule
+\texttt{resumen.txt} & Todo lo que el programa imprime en pantalla\\[3pt]
+\texttt{puntos\_kkt\_referencia.csv} &
+Puntos KKT de la enumeración, con multiplicadores y clasificación\\[3pt]
+\texttt{enumeracion\_27\_combinaciones.csv} &
+Resultado de cada una de las 27 combinaciones\\[3pt]
+\texttt{slsqp\_ejecuciones.csv} &
+Una fila por ejecución de SLSQP: punto inicial y final, valor objetivo,
+estado de terminación, iteraciones, evaluaciones, tiempo, residuo KKT,
+violación de cotas y multiplicadores\\[3pt]
+\texttt{slsqp\_historial\_centro.csv} &
+Iteración por iteración de SLSQP desde el centro\\[3pt]
+\texttt{efecto\_configuracion.csv} &
+Efecto de \texttt{ftol} y del gradiente por diferencias finitas\\[3pt]
+\texttt{ftol\_defecto\_no\_kkt.csv} &
+Puntos finales que no son KKT con el valor por defecto de \texttt{ftol}\\[3pt]
+\texttt{diametros\_discretos.csv} &
+Óptimo con el diámetro fijo en 10, 12 y 14~mm\\[3pt]
+\texttt{evolucion\_slsqp\_n1}, \texttt{evolucion\_slsqp\_n2} &
+Figuras: valor objetivo, residuo KKT y longitud del paso por iteración\\[3pt]
+\texttt{mapa\_eficiencia} &
+Figura: eficiencia predicha en la cara $N_{sod}=40$~mm con los puntos KKT\\
+\bottomrule
+\end{tabular}
+\caption{Archivos que genera \texttt{experimentos.py}. Las figuras se guardan
+en PNG y en PDF.}
+\label{tab:salidas}
+\end{table}
 
 \subsection{Puntos iniciales}\label{subsec:puntos_iniciales}
 
-\begin{pendiente}
-Puntos iniciales usados (centro del cubo, los ocho vértices y puntos
-aleatorios) y justificación: el método es local y el problema no es convexo.
-\end{pendiente}
+SLSQP es un método local y el problema no es convexo, de modo que el punto
+final puede depender del punto inicial. Por eso no se usa un solo punto, sino
+los 29 de la Tabla~\ref{tab:iniciales}, los mismos para $n=1$ y para $n=2$:
+58 ejecuciones en total. Los genera la función \texttt{puntos\_iniciales} de
+\texttt{experimentos.py}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}
+                  >{\centering\arraybackslash}p{1.6cm}
+                  >{\raggedright\arraybackslash}p{11cm}@{}}
+\toprule
+Puntos & Cantidad & Por qué se eligen\\
+\midrule
+Centro, $z=(0,0,0)$ & 1 &
+Es el punto central del diseño experimental, $(92.5^\circ,\,12\text{ mm},\,
+50\text{ mm})$, y no favorece ninguna cota. Es el punto de partida natural
+cuando no se sabe nada de la solución\\[3pt]
+Vértices del cubo & 8 &
+Son las configuraciones extremas de las tres variables. Como $f_n$ tiene
+curvatura negativa en el ángulo y en la distancia, toda solución local tiene
+esas dos variables en una cota (Sección~\ref{subsec:segundo_orden}). Las
+soluciones están entonces sobre las cuatro aristas del cubo en las que solo
+varía el diámetro, y los vértices son los extremos de esas aristas. Además,
+en un vértice las tres cotas están activas, y el método debe decidir de
+cuáles se aparta\\[3pt]
+Aleatorios & 20 &
+Distribución uniforme en $\Omega$, con el generador de números aleatorios de
+NumPy. El generador se inicia con un número fijo, la semilla (2026): con la
+misma semilla produce siempre los mismos puntos. Exploran el interior sin un
+criterio que sesgue la elección\\
+\bottomrule
+\end{tabular}
+\caption{Puntos iniciales de SLSQP.}
+\label{tab:iniciales}
+\end{table}
+
+Todos los puntos iniciales son factibles, y el código lo comprueba antes de
+llamar a SciPy. El número de puntos aleatorios es una decisión práctica. Se
+llama región de atracción de un punto KKT al conjunto de puntos iniciales
+desde los que el método llega a él. Con 20 puntos uniformes, una región de
+atracción que ocupe al menos el 14\,\% del cubo recibe al menos un punto con
+probabilidad mayor que 95\,\%, porque $1-0.86^{20}\approx 0.951$. El costo es
+despreciable: cada ejecución tarda del orden de un milisegundo. Veinte puntos
+no bastan para detectar con seguridad regiones más pequeñas ni para estimar
+su tamaño; los vértices cubren parte de ese vacío. Por eso estos puntos no
+certifican el óptimo global: esa certificación la da la enumeración.
 
 \subsection{Tolerancias y criterios de parada}\label{subsec:impl_tolerancias}
 
-\begin{pendiente}
-Valores usados en las ejecuciones, en correspondencia con las
-Tabla~\ref{tab:parametros}.
-\end{pendiente}
+SLSQP se detiene cuando se cumple una de las pruebas de la
+Sección~\ref{subsec:sqp}: $|\nabla f_n(z_k)^\top p_k|<\texttt{ftol}$ antes de
+la búsqueda lineal, o $|f_n(z_{k+1})-f_n(z_k)|<\texttt{ftol}$ o
+$\|z_{k+1}-z_k\|_2<\texttt{ftol}$ después. También se detiene al llegar a
+\texttt{maxiter} iteraciones. La enumeración no es iterativa: termina al
+revisar las 27 combinaciones. La Tabla~\ref{tab:tolerancias} reúne las
+tolerancias y los límites que usan los dos métodos y la verificación, con su
+nombre y el archivo donde están definidos. Los dos primeros configuran SLSQP.
+\texttt{TOL\_ENUM} pertenece al método de referencia. Los demás se usan en la
+verificación y no influyen en las iteraciones.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.9cm}
+                  >{\raggedright\arraybackslash}p{1.3cm}
+                  >{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+Nombre en el código & Valor & Para qué se usa\\
+\midrule
+\texttt{ftol} (\texttt{sqp\_scipy.py}) & $10^{-12}$ &
+Precisión de las pruebas de parada de SLSQP\\[3pt]
+\texttt{maxiter} (\texttt{sqp\_scipy.py}) & $100$ &
+Límite de iteraciones de SLSQP\\[3pt]
+\texttt{TOL\_KKT} (\texttt{sqp\_scipy.py}) & $10^{-6}$ &
+Es la tolerancia $\varepsilon_{\mathrm{KKT}}$ de la
+Tabla~\ref{tab:parametros}. El punto final se acepta como punto KKT si es
+factible y su residuo KKT~\eqref{eq:residuo} no supera este valor\\[3pt]
+\texttt{tol} de \texttt{estado\_variables} (\texttt{modelo.py}) & $10^{-8}$ &
+Distancia a una cota con la que una variable se considera en ella. Se usa al
+calcular los multiplicadores, el residuo KKT y la clasificación de segundo
+orden. En esa clasificación, el mismo valor es el umbral con el que un
+multiplicador o un valor propio de $G_{FF}$ se considera distinto de
+cero\\[3pt]
+\texttt{tol} de \texttt{es\_factible} (\texttt{modelo.py}) & $10^{-9}$ &
+Tolerancia con la que se comprueban las seis cotas: se acepta
+$-1-10^{-9}\le z_j\le 1+10^{-9}$\\[3pt]
+\texttt{TOL\_ENUM} (\texttt{enumeracion.py}) & $10^{-9}$ &
+Tolerancia de los dos filtros de la enumeración: factibilidad y signo de los
+multiplicadores. También se usa para descartar una combinación cuando una
+variable libre queda sobre una cota\\[3pt]
+\texttt{TOL\_COINCIDE} (\texttt{experimentos.py}) & $10^{-6}$ &
+Un punto final de SLSQP coincide con un punto KKT de referencia si ninguna
+componente difiere en más de este valor. Con esta tolerancia se evalúa el
+criterio de éxito\\[3pt]
+\texttt{h} de \texttt{verificar\_gradiente} (\texttt{modelo.py}) & $10^{-6}$ &
+Paso de las diferencias finitas con las que se comprueba el gradiente\\
+\bottomrule
+\end{tabular}
+\caption{Tolerancias y límites usados en el código.}
+\label{tab:tolerancias}
+\end{table}
+
+El análisis complementario usa además el valor $10^{-9}$, escrito de forma
+directa en \texttt{experimentos.py}, para decidir el signo de un gradiente o
+de un multiplicador.
+
+Los valores se eligieron según la escala del problema. El gradiente de $f_n$
+tiene componentes del orden de $10^{-2}$, de modo que un residuo KKT menor
+que $10^{-6}$ es cuatro órdenes de magnitud más pequeño que el gradiente en
+un punto cualquiera. La tolerancia de cota activa, $10^{-8}$, responde a un
+hecho observado: SLSQP deja algunas variables activas a menos de $10^{-10}$
+de la cota, pero no exactamente en ella (Sección~\ref{subsec:sqp}). La
+tolerancia de $10^{-9}$ solo debe absorber el redondeo, cercano a $10^{-16}$.
+Las dos están muy por debajo de cualquier diferencia con significado físico:
+$10^{-8}$ en $z_2$ equivale a $2\times10^{-8}$~mm de diámetro. La tolerancia
+\texttt{TOL\_COINCIDE}, $10^{-6}$, es mucho menor que la separación entre los
+puntos de referencia: la menor distancia entre dos de ellos es $0.24$.
+También es mucho mayor que las diferencias observadas: en las 58
+ejecuciones, la distancia máxima a un punto de referencia fue
+$6.8\times10^{-11}$. La razón para usar
+$\texttt{ftol}=10^{-12}$ en lugar del valor por defecto está en la
+Tabla~\ref{tab:parametros}, y su efecto se mide en la
+Sección~\ref{sec:complementario}.

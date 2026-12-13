@@ -2,33 +2,255 @@
 % Sección 8. Análisis complementario de los resultados
 % (punto 2.6 de las directrices de la tercera entrega)
 % El encabezado \section y la etiqueta sec:complementario están en main.tex
-% No todos los análisis son obligatorios: conservar los que aporten.
+% Los números salen de Codigo/resultados/ (resumen.txt y los CSV).
 % =====================================================================
+De los análisis que sugiere el enunciado se hicieron los cuatro que aportan
+algo a este problema: el efecto del punto inicial, el efecto de la
+configuración del algoritmo, la comparación con la solución de los autores y
+el efecto de restringir el diámetro a los valores disponibles. La
+sensibilidad frente a las cotas se analizó con los multiplicadores en la
+Sección~\ref{subsec:ver_multiplicadores}.
+
 \subsection{Efecto del punto inicial}\label{subsec:comp_iniciales}
 
-\begin{pendiente}
-A qué punto KKT converge SQP desde cada punto inicial y cuántas ejecuciones
-llegan al óptimo global.
-\end{pendiente}
+La Tabla~\ref{tab:comp_iniciales} muestra a qué punto KKT llega SLSQP según
+el tipo de punto inicial.
 
-\subsection{Comparación entre algoritmos}\label{subsec:comp_algoritmos}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l cc c cc@{}}
+\toprule
+ & \multicolumn{2}{c}{$n=1$} & & \multicolumn{2}{c}{$n=2$}\\
+\cmidrule(lr){2-3}\cmidrule(l){5-6}
+Puntos iniciales & KKT1 (global) & KKT2 & & KKT1 (global) & KKT2\\
+\midrule
+Centro (1)       & 1  & 0 & & 1  & 0\\
+Vértices (8)     & 5  & 3 & & 6  & 2\\
+Aleatorios (20)  & 19 & 1 & & 20 & 0\\
+\midrule
+Total (29)       & 25 & 4 & & 27 & 2\\
+\bottomrule
+\end{tabular}
+\caption{Número de ejecuciones de SLSQP que terminan en cada punto KKT.
+Ninguna termina en KKT3.}
+\label{tab:comp_iniciales}
+\end{table}
 
-\begin{pendiente}
-SQP propio, SLSQP y enumeración: solución, iteraciones, evaluaciones y tiempo.
-\end{pendiente}
+Tres observaciones.
+\begin{itemize}[nosep]
+  \item \emph{El método es local, y se nota.} Con una boquilla, 4 de las 29
+  ejecuciones terminan en KKT2, un mínimo local con $3.16$ puntos menos de
+  eficiencia que el óptimo. Quien ejecutara SLSQP una sola vez desde uno de
+  esos puntos reportaría una solución que no es la mejor, y el estado de
+  terminación sería igualmente exitoso.
+  \item \emph{Los puntos que llevan a KKT2 están cerca de él.} Son vértices
+  con el ángulo en $95^\circ$ (Tabla~\ref{tab:slsqp_inicios}) y, con una
+  boquilla, un punto aleatorio con ángulo alto y diámetro bajo,
+  $z_0=(0.81,\,-0.65,\,0.31)$. Coincide con la Figura~\ref{fig:mapa_eficiencia}: KKT2
+  está en una esquina, separado del óptimo global por la zona de menor
+  eficiencia.
+  \item \emph{El centro lleva al óptimo global} en los dos casos, y también
+  casi todos los puntos aleatorios. Esto sugiere que la mayor parte del cubo
+  lleva a KKT1, pero 20 puntos no alcanzan para medir esa fracción
+  (Sección~\ref{subsec:puntos_iniciales}).
+\end{itemize}
+Un caso particular: el vértice~7, $z_0=(1,1,-1)$, es la configuración
+reportada por los autores. Con dos boquillas, SLSQP llega desde allí al
+óptimo global en 12 pasos.
+
+\subsection{Comparación entre métodos y efecto de la configuración}
+\label{subsec:comp_algoritmos}
+
+\paragraph{SLSQP frente a la enumeración.}
+Los dos métodos dan la misma solución, con diferencias del orden de
+$10^{-16}$. Lo que cambia es lo que cada uno garantiza y lo que cuesta
+(Tabla~\ref{tab:comp_metodos}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.2cm}
+                  >{\raggedright\arraybackslash}p{5.9cm}
+                  >{\raggedright\arraybackslash}p{5.9cm}@{}}
+\toprule
+ & SLSQP desde 29 puntos & Enumeración de conjuntos activos\\
+\midrule
+Qué entrega & Un punto por ejecución; en conjunto, dos de los tres puntos
+KKT & Los tres puntos KKT\\[3pt]
+Garantía & Ninguna de optimalidad global & Óptimo global certificado\\[3pt]
+Trabajo por cada $n$ & 29 ejecuciones, unas 12 iteraciones cada una; cada
+iteración resuelve un subproblema cuadrático & 27 sistemas lineales de tamaño
+3 o menor\\[3pt]
+Depende del punto inicial & Sí & No\\[3pt]
+Sirve para otros problemas & Sí: cualquier función diferenciable con
+restricciones & No: solo programas cuadráticos con muy pocas variables
+($3^m$ combinaciones)\\
+\bottomrule
+\end{tabular}
+\caption{Comparación entre el algoritmo principal y el método de referencia.}
+\label{tab:comp_metodos}
+\end{table}
+
+Para este problema la enumeración es mejor en todo. Su papel en el trabajo es
+el de referencia: permite comprobar que el método general, que es el que
+serviría en un problema más grande, llega a los puntos correctos.
+
+\paragraph{Efecto de la configuración de SLSQP.}
+Se repitieron las 58 ejecuciones cambiando una decisión de configuración a
+la vez (Tabla~\ref{tab:comp_config}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}c cccc@{}}
+\toprule
+Configuración & $n$ & Estado 0 & Eval.\ de $f_n$ (media) &
+Residuo máx. & Son KKT\\
+\midrule
+$\texttt{ftol}=10^{-12}$, gradiente exacto (la usada)
+ & 1 & 29 de 29 & $11.52$ & $7.8\times10^{-15}$ & 29 de 29\\
+ & 2 & 29 de 29 & $11.79$ & $3.8\times10^{-13}$ & 29 de 29\\[3pt]
+$\texttt{ftol}=10^{-6}$ (por defecto), gradiente exacto
+ & 1 & 29 de 29 & $10.24$ & $9.5\times10^{-4}$ & 23 de 29\\
+ & 2 & 29 de 29 & $10.62$ & $7.3\times10^{-4}$ & 24 de 29\\[3pt]
+$\texttt{ftol}=10^{-12}$, gradiente por diferencias finitas
+ & 1 & 29 de 29 & $46.07$ & $2.4\times10^{-8}$ & 29 de 29\\
+ & 2 & 29 de 29 & $47.31$ & $3.5\times10^{-8}$ & 29 de 29\\
+\bottomrule
+\end{tabular}
+\caption{Efecto de la tolerancia y del gradiente en las ejecuciones de SLSQP
+(archivo \texttt{efecto\_configuracion.csv}). La última columna cuenta los
+puntos finales que pasan la verificación KKT.}
+\label{tab:comp_config}
+\end{table}
+
+\emph{Tolerancia por defecto.} Con $\texttt{ftol}=10^{-6}$ SciPy reporta
+terminación exitosa en las 58 ejecuciones, pero 11 de los puntos finales no
+son puntos KKT (archivo \texttt{ftol\_defecto\_no\_kkt.csv}). Hay tres tipos
+de caso.
+\begin{itemize}[nosep]
+  \item Desde el vértice $z_0=(-1,-1,1)$ el método se detiene en la primera
+  iteración, sin moverse. La eficiencia en ese punto es $70.06$\,\% con dos
+  boquillas, casi dos puntos menos que el óptimo. La razón es la que se
+  explicó en la Sección~\ref{subsec:sqp}: con $B_0=I$ el primer paso es muy
+  corto, y la prueba de parada compara con \texttt{ftol} una cantidad del
+  orden del cuadrado de ese paso.
+  \item En ocho ejecuciones el método llega a las cotas correctas, pero se
+  detiene antes de ajustar el diámetro: por ejemplo, en $z_2=-0.32$ en lugar
+  de $-0.16$ con una boquilla. La eficiencia casi no cambia (menos de
+  $0.01$ puntos), porque la función es muy plana en el diámetro, pero el
+  punto no es el óptimo.
+  \item Desde el vértice~7 con dos boquillas el método se detiene junto a
+  KKT3, que no es un mínimo, con $68.36$\,\% de eficiencia.
+\end{itemize}
+La conclusión práctica es doble: la tolerancia por defecto es demasiado
+gruesa para una función con valores y gradientes tan pequeños, y el estado de
+terminación de una biblioteca no reemplaza la verificación de las condiciones
+KKT.
+
+\emph{Gradiente por diferencias finitas.} Sin el gradiente exacto, SciPy lo
+aproxima con evaluaciones adicionales de $f_n$: tres más por cada gradiente,
+una por variable. El número de iteraciones casi no cambia, pero las
+evaluaciones de $f_n$ se multiplican por cuatro, y el residuo KKT final sube
+de $10^{-13}$ a $10^{-8}$, que es la precisión de la aproximación. Todas las
+ejecuciones siguen pasando la verificación. En este problema el costo no
+importa, pero el gradiente exacto es gratis y da ocho dígitos más.
 
 \subsection{Comparación con la solución de los autores}
 \label{subsec:comp_autores}
 
-\begin{pendiente}
-Comparación con la configuración reportada por Lakdawala et al.\ (2025,
-Tabla~8) para dos boquillas: $\alpha=95^\circ$, $d_j=14$~mm,
-$N_{sod}=40$~mm y eficiencia predicha de $66.19$\,\%.
-\end{pendiente}
+Lakdawala et al.\ (2025, Tabla~8) reportan para dos boquillas la
+configuración $\alpha=95^\circ$, $d_j=14$~mm y $N_{sod}=40$~mm, con una
+eficiencia predicha de $66.19$\,\%. En variables codificadas es el vértice
+$z=(1,1,-1)$. El modelo de este trabajo da en ese punto $66.19$\,\%, el mismo
+valor, lo que confirma que se está evaluando el mismo modelo
+(Tabla~\ref{tab:comp_autores}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Autores & Este trabajo\\
+\midrule
+Ángulo de la boquilla $\alpha$ & $95^\circ$ & $90^\circ$\\
+Diámetro de la boquilla $d_j$ & $14$~mm & $10.67$~mm\\
+Distancia boquilla--álabe $N_{sod}$ & $40$~mm & $40$~mm\\
+Punto codificado $z$ & $(1,\ 1,\ -1)$ & $(-1,\ -0.6654,\ -1)$\\
+Eficiencia predicha $\eta_2$ & $66.19$\,\% & $71.90$\,\%\\
+Residuo KKT & $1.68\times10^{-2}$ & menor que $10^{-12}$\\
+¿Es punto KKT? & No & Sí; mínimo local estricto y óptimo global\\
+\bottomrule
+\end{tabular}
+\caption{Configuración reportada por los autores y solución de este trabajo,
+para dos boquillas y con el mismo modelo.}
+\label{tab:comp_autores}
+\end{table}
+
+La configuración de los autores no es un punto KKT del
+problema~\eqref{eq:Pmin}. El gradiente allí es
+$\nabla f_2=(0.00203,\ 0.01679,\ 0.02552)^\top$. El ángulo y el diámetro
+están en su cota superior, y para esas cotas la condición KKT pide que la
+derivada no sea positiva; las dos lo son. Dicho de otra forma, desde ese
+punto la eficiencia predicha aumenta al reducir el diámetro o el ángulo, sin
+salir del rango. La diferencia entre las dos configuraciones es de $5.71$
+puntos porcentuales de eficiencia predicha. Las dos coinciden en la
+distancia, $40$~mm.
+
+Esta diferencia debe leerse con cuidado. Los autores obtuvieron su
+configuración con la función de deseabilidad del programa Design Expert
+(Sección~\ref{sec:revision}). Este trabajo no reproduce ese procedimiento,
+y es posible que su objetivo no fuera solo la eficiencia hidráulica del
+modelo. Lo que este trabajo sí puede afirmar es más limitado:
+si el objetivo es maximizar el modelo de eficiencia de las ecuaciones 8 y 9
+dentro del rango ensayado, la configuración reportada no es la mejor, y el
+óptimo de ese modelo es el de la Tabla~\ref{tab:solucion}. Como en todo el
+trabajo, se trata de valores predichos, no de mediciones.
 
 \subsection{Diámetros de boquilla disponibles}\label{subsec:comp_diametros}
 
-\begin{pendiente}
-Óptimo del modelo con el diámetro fijo en 10, 12 y 14~mm, comparado con el
-óptimo continuo.
-\end{pendiente}
+El diámetro se trató como una variable continua, pero solo se ensayaron
+boquillas de 10, 12 y 14~mm (Sección~\ref{sec:supuestos}). Para medir cuánto
+se pierde al usar uno de esos diámetros, se fijó $z_2$ en $-1$, $0$ y $1$ y
+se resolvió el problema en las otras dos variables, con la misma
+enumeración. En los seis casos el óptimo conserva el ángulo en $90^\circ$ y
+la distancia en $40$~mm (Tabla~\ref{tab:comp_diametros}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l cc c cc@{}}
+\toprule
+ & \multicolumn{2}{c}{$n=1$} & & \multicolumn{2}{c}{$n=2$}\\
+\cmidrule(lr){2-3}\cmidrule(l){5-6}
+Diámetro & $\eta_1$ [\%] & Pérdida [puntos] & & $\eta_2$ [\%] &
+Pérdida [puntos]\\
+\midrule
+Óptimo continuo & $69.4075$ ($11.68$~mm) & & & $71.8993$ ($10.67$~mm) & \\
+$10$~mm & $69.2084$ & $0.1991$ & & $71.8679$ & $0.0314$\\
+$12$~mm & $69.4005$ & $0.0070$ & & $71.7750$ & $0.1243$\\
+$14$~mm & $69.0310$ & $0.3765$ & & $71.1205$ & $0.7788$\\
+\bottomrule
+\end{tabular}
+\caption{Eficiencia predicha con el diámetro fijo en los valores ensayados,
+con $\alpha=90^\circ$ y $N_{sod}=40$~mm, y pérdida frente al óptimo
+continuo.}
+\label{tab:comp_diametros}
+\end{table}
+
+Con dos boquillas, la boquilla de $10$~mm pierde solo $0.03$ puntos frente
+al óptimo continuo. Con una boquilla, la mejor es la de $12$~mm, que pierde
+menos de $0.01$ puntos. La razón es que la eficiencia es muy plana respecto
+al diámetro: su curvatura, $G_{22}=0.005616$, es la menor de las tres en
+valor absoluto.
+
+La consecuencia práctica es clara. El diámetro intermedio de $10.67$~mm es el
+óptimo matemático del modelo, pero la ganancia frente a la boquilla de
+$10$~mm es mucho menor que la precisión que se puede esperar de un modelo
+ajustado a ensayos. La recomendación que sale del modelo es entonces:
+\textbf{dos boquillas de $10$~mm, a $90^\circ$ y a $40$~mm del álabe}, con
+una eficiencia predicha de $71.87$\,\%. Esa configuración usa solo valores
+que se ensayaron en cada factor. Lo que sí pesa en la eficiencia es el
+ángulo, la distancia y el número de boquillas, no el ajuste fino del
+diámetro.

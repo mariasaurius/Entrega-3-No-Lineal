@@ -1,0 +1,167 @@
+Optimizacion de la eficiencia hidraulica de una turbina Turgo (tercera entrega)
+Algoritmo: scipy.optimize.minimize(method='SLSQP'), opciones {'ftol': 1e-12, 'maxiter': 100}
+Tolerancia del residuo KKT en el punto final: 1e-06
+Puntos iniciales: centro, 8 vertices y 20 aleatorios (semilla 2026)
+Versiones: Python 3.13.15, NumPy 2.5.4, SciPy 1.18.1, Matplotlib 3.11.2
+
+==============================================================================
+1. VERIFICACION DEL MODELO
+==============================================================================
+Hessiana G de f (constante, igual para n = 1 y n = 2):
+   -0.022634   0.003719   0.001906
+    0.003719   0.005616   0.001969
+    0.001906   0.001969  -0.008734
+Valores propios de G: (-0.023302, -0.008868, 0.006418)  -> indefinida (signos mixtos)
+Forma matricial vs polinomio termino a termino (100 puntos): error maximo = 2.22e-16
+Gradiente exacto vs diferencias finitas (100 puntos): error maximo = 9.17e-11
+Punto de los autores (95, 14, 40) -> z = (1.0, 1.0, -1.0); eta_2 = 66.19 %  (articulo: 66.19 %)
+Determinantes de las submatrices G_FF (todos distintos de cero):
+   F = (1,): -2.2634e-02
+   F = (2,):  5.6160e-03
+   F = (3,): -8.7340e-03
+   F = (1, 2): -1.4094e-04
+   F = (1, 3):  1.9405e-04
+   F = (2, 3): -5.2927e-05
+   F = (1, 2, 3):  1.3263e-06
+
+==============================================================================
+2. METODO DE REFERENCIA: ENUMERACION DE 27 CONJUNTOS ACTIVOS
+==============================================================================
+
+n = 1: 3 puntos KKT entre 27 combinaciones
+   10  descartado: multiplicador negativo
+   14  descartado: no factible
+    3  punto KKT
+   KKT1: z = (-1.0000, -0.1579, -1.0000)  x = (90.00, 11.68, 40.00)  eta = 69.4075 %  <-- OPTIMO GLOBAL
+         f = -0.694075  multiplicadores = (0.04059, 0.00000, 0.01971)  residuo KKT = 8.7e-19
+         minimo local estricto; valores propios de G_FF = (0.005616)
+   KKT2: z = (1.0000, -1.0000, -1.0000)  x = (95.00, 10.00, 40.00)  eta = 66.2434 %
+         f = -0.662434  multiplicadores = (0.00781, 0.00271, 0.02186)  residuo KKT = 0.0e+00
+         minimo local estricto (vertice); valores propios de G_FF = ()
+   KKT3: z = (0.6550, -1.0000, -1.0000)  x = (94.14, 10.00, 40.00)  eta = 66.1087 %
+         f = -0.661087  multiplicadores = (0.00000, 0.00143, 0.02120)  residuo KKT = 0.0e+00
+         no es minimo local; valores propios de G_FF = (-0.022634)
+
+n = 2: 3 puntos KKT entre 27 combinaciones
+    8  descartado: multiplicador negativo
+   16  descartado: no factible
+    3  punto KKT
+   KKT1: z = (-1.0000, -0.6654, -1.0000)  x = (90.00, 10.67, 40.00)  eta = 71.8993 %  <-- OPTIMO GLOBAL
+         f = -0.718993  multiplicadores = (0.04110, 0.00000, 0.01843)  residuo KKT = 0.0e+00
+         minimo local estricto; valores propios de G_FF = (0.005616)
+   KKT2: z = (1.0000, -1.0000, -1.0000)  x = (95.00, 10.00, 40.00)  eta = 68.4229 %
+         f = -0.684229  multiplicadores = (0.00541, 0.00556, 0.02158)  residuo KKT = 0.0e+00
+         minimo local estricto (vertice); valores propios de G_FF = ()
+   KKT3: z = (0.7610, -1.0000, -1.0000)  x = (94.40, 10.00, 40.00)  eta = 68.3583 %
+         f = -0.683583  multiplicadores = (0.00000, 0.00467, 0.02113)  residuo KKT = 0.0e+00
+         no es minimo local; valores propios de G_FF = (-0.022634)
+
+==============================================================================
+3. ALGORITMO PRINCIPAL: SQP CON LA IMPLEMENTACION SLSQP DE SCIPY
+==============================================================================
+
+SLSQP, n = 1: 29 ejecuciones
+   terminacion exitosa (estado 0 de SciPy): 29 de 29
+   iteraciones: min 1, media 11.52, max 15
+   evaluaciones de f: media 11.52; de grad f: media 11.52
+   tiempo por ejecucion: media 0.655 ms
+   ejecuciones con una sola evaluacion de f por iteracion (nfev = nit, es decir, paso completo alfa = 1 aceptado siempre): 29 de 29
+   residuo KKT maximo: 7.81e-15 (tolerancia 1e-06)
+   violacion maxima de cotas: 0.0e+00 en el punto final, 0.0e+00 en todos los iterados
+   terminan en KKT1 (-1.0000, -0.1579, -1.0000): 25
+   terminan en KKT2 (1.0000, -1.0000, -1.0000): 4
+   terminan en KKT3 (0.6550, -1.0000, -1.0000): 0
+   terminan fuera de la lista de referencia: 0
+   mejor: z = (-1.000000, -0.157942, -1.000000), x = (90.000, 11.684, 40.000), eta = 69.4075 %  (desde vertice 1)
+          multiplicadores = (0.04059, 0.00000, 0.01971); minimo local estricto
+
+SLSQP, n = 2: 29 ejecuciones
+   terminacion exitosa (estado 0 de SciPy): 29 de 29
+   iteraciones: min 1, media 11.79, max 17
+   evaluaciones de f: media 11.79; de grad f: media 11.79
+   tiempo por ejecucion: media 0.616 ms
+   ejecuciones con una sola evaluacion de f por iteracion (nfev = nit, es decir, paso completo alfa = 1 aceptado siempre): 29 de 29
+   residuo KKT maximo: 3.81e-13 (tolerancia 1e-06)
+   violacion maxima de cotas: 0.0e+00 en el punto final, 0.0e+00 en todos los iterados
+   terminan en KKT1 (-1.0000, -0.6654, -1.0000): 27
+   terminan en KKT2 (1.0000, -1.0000, -1.0000): 2
+   terminan en KKT3 (0.7610, -1.0000, -1.0000): 0
+   terminan fuera de la lista de referencia: 0
+   mejor: z = (-1.000000, -0.665420, -1.000000), x = (90.000, 10.669, 40.000), eta = 71.8993 %  (desde vertice 1)
+          multiplicadores = (0.04110, 0.00000, 0.01843); minimo local estricto
+
+==============================================================================
+4. CRITERIO DE EXITO
+==============================================================================
+n = 1: todas las ejecuciones terminan en un punto KKT de la lista de referencia: SI
+       la mejor coincide con el optimo global certificado: SI  (diferencia en z: 2.8e-16, en f: 1.1e-16)
+n = 2: todas las ejecuciones terminan en un punto KKT de la lista de referencia: SI
+       la mejor coincide con el optimo global certificado: SI  (diferencia en z: 1.1e-16, en f: 0.0e+00)
+
+SOLUCION DEL PROBLEMA: n* = 2 boquillas (mejor punto final de SLSQP; coincide con el optimo global certificado)
+   z* = (-1.000000, -0.665420, -1.000000)
+   alfa = 90.00 grados, dj = 10.67 mm, Nsod = 40.00 mm
+   eficiencia predicha = 71.90 %  (f = -0.718993)
+   cotas activas: alfa [grados] en cota inferior; Nsod [mm] en cota inferior
+   multiplicadores = (0.04110, 0.00000, 0.01843); minimo local estricto
+   ventaja sobre el optimo de n = 1: 2.49 puntos porcentuales
+
+==============================================================================
+5. FIGURAS
+==============================================================================
+Guardadas en resultados/: evolucion_slsqp_n1, evolucion_slsqp_n2, mapa_eficiencia (PNG y PDF)
+
+==============================================================================
+6. ANALISIS COMPLEMENTARIO
+==============================================================================
+6.1 Efecto de la configuracion de SLSQP (29 inicios por n)
+   ftol = 1e-12, gradiente exacto (usada)           n = 1: estado 0 en 29/29, iter media 11.52, eval f media  11.52
+                                                           residuo KKT max 7.8e-15, pasan la verificacion KKT 29/29, distancia max a un punto KKT 1.4e-12
+   ftol = 1e-12, gradiente exacto (usada)           n = 2: estado 0 en 29/29, iter media 11.79, eval f media  11.79
+                                                           residuo KKT max 3.8e-13, pasan la verificacion KKT 29/29, distancia max a un punto KKT 6.8e-11
+   ftol = 1e-6 (defecto), gradiente exacto          n = 1: estado 0 en 29/29, iter media 10.24, eval f media  10.24
+                                                           residuo KKT max 9.5e-04, pasan la verificacion KKT 23/29, distancia max a un punto KKT 2.0e+00
+   ftol = 1e-6 (defecto), gradiente exacto          n = 2: estado 0 en 29/29, iter media 10.62, eval f media  10.62
+                                                           residuo KKT max 7.3e-04, pasan la verificacion KKT 24/29, distancia max a un punto KKT 2.0e+00
+   ftol = 1e-12, gradiente por diferencias finitas  n = 1: estado 0 en 29/29, iter media 11.52, eval f media  46.07
+                                                           residuo KKT max 2.4e-08, pasan la verificacion KKT 29/29, distancia max a un punto KKT 4.3e-06
+   ftol = 1e-12, gradiente por diferencias finitas  n = 2: estado 0 en 29/29, iter media 11.83, eval f media  47.31
+                                                           residuo KKT max 3.5e-08, pasan la verificacion KKT 29/29, distancia max a un punto KKT 6.2e-06
+   Con ftol = 1e-6, puntos finales que NO son KKT (estado 0 en todos): 11
+      n = 1, centro       : z = (-1.0000, -0.3232, -1.0000), eta = 69.3998 %, 8 iter, residuo 9.28e-04, 0.0077 puntos bajo el optimo
+      n = 1, vertice 2    : z = (-1.0000, -1.0000, 1.0000), eta = 67.3454 %, 1 iter, residuo 7.91e-04, 2.0621 puntos bajo el optimo
+      n = 1, aleatorio 1  : z = (-1.0000, 0.0115, -1.0000), eta = 69.3994 %, 8 iter, residuo 9.51e-04, 0.0081 puntos bajo el optimo
+      n = 1, aleatorio 5  : z = (-1.0000, -0.2401, -1.0000), eta = 69.4056 %, 6 iter, residuo 4.61e-04, 0.0019 puntos bajo el optimo
+      n = 1, aleatorio 16 : z = (-1.0000, -0.0715, -1.0000), eta = 69.4054 %, 7 iter, residuo 4.85e-04, 0.0021 puntos bajo el optimo
+      n = 1, aleatorio 19 : z = (-1.0000, -0.1053, -1.0000), eta = 69.4067 %, 9 iter, residuo 2.96e-04, 0.0008 puntos bajo el optimo
+      n = 2, vertice 2    : z = (-1.0000, -1.0000, 1.0000), eta = 70.0609 %, 1 iter, residuo 3.01e-04, 1.8384 puntos bajo el optimo
+      n = 2, vertice 7    : z = (0.7596, -1.0000, -1.0000), eta = 68.3583 %, 5 iter, residuo 3.19e-05, 3.5411 puntos bajo el optimo
+      n = 2, aleatorio 7  : z = (-1.0000, -0.7868, -1.0000), eta = 71.8952 %, 8 iter, residuo 6.82e-04, 0.0041 puntos bajo el optimo
+      n = 2, aleatorio 10 : z = (-1.0000, -0.5881, -1.0000), eta = 71.8977 %, 7 iter, residuo 4.34e-04, 0.0017 puntos bajo el optimo
+      n = 2, aleatorio 18 : z = (-1.0000, -0.5353, -1.0000), eta = 71.8946 %, 8 iter, residuo 7.31e-04, 0.0048 puntos bajo el optimo
+
+6.2 Comparacion con los autores (n = 2): alfa = 95, dj = 14, Nsod = 40
+   autores : z = (1.0, 1.0, -1.0), eta = 66.19 %, residuo KKT = 0.0168 (no es punto KKT)
+   gradiente de f en ese punto: (0.00203, 0.01679, 0.02552)
+   optimo  : z = (-1.0000, -0.6654, -1.0000), x = (90.00, 10.67, 40.00), eta = 71.90 %
+   diferencia: 5.71 puntos porcentuales
+
+6.3 Diametros disponibles (10, 12 y 14 mm) frente al optimo continuo
+   n = 1: optimo continuo dj = 11.68 mm, eta = 69.4075 %
+      dj =   10 mm: alfa = 90.00, Nsod = 40.00, eta = 69.2084 %  (pierde 0.1991 puntos)
+      dj =   12 mm: alfa = 90.00, Nsod = 40.00, eta = 69.4005 %  (pierde 0.0070 puntos)
+      dj =   14 mm: alfa = 90.00, Nsod = 40.00, eta = 69.0310 %  (pierde 0.3765 puntos)
+   n = 2: optimo continuo dj = 10.67 mm, eta = 71.8993 %
+      dj =   10 mm: alfa = 90.00, Nsod = 40.00, eta = 71.8679 %  (pierde 0.0314 puntos)
+      dj =   12 mm: alfa = 90.00, Nsod = 40.00, eta = 71.7750 %  (pierde 0.1243 puntos)
+      dj =   14 mm: alfa = 90.00, Nsod = 40.00, eta = 71.1205 %  (pierde 0.7788 puntos)
+
+6.4 Sensibilidad en el optimo global (multiplicadores)
+   lam = mejora de eta por unidad codificada al relajar la cota; se divide por
+   la escala para expresarla por grado o por mm. Solo es valida DENTRO del modelo.
+   n = 1: cota inferior de alfa [grados]: lam = 0.04059 -> 1.624 puntos de eficiencia por unidad fisica
+   n = 1: cota inferior de Nsod [mm]: lam = 0.01971 -> 0.197 puntos de eficiencia por unidad fisica
+   n = 2: cota inferior de alfa [grados]: lam = 0.04110 -> 1.644 puntos de eficiencia por unidad fisica
+   n = 2: cota inferior de Nsod [mm]: lam = 0.01843 -> 0.184 puntos de eficiencia por unidad fisica
+
+Listo. Archivos en la carpeta resultados/
