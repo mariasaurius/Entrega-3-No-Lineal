@@ -64,7 +64,7 @@ SLSQP, n = 1: 29 ejecuciones
    terminacion exitosa (estado 0 de SciPy): 29 de 29
    iteraciones: min 1, media 11.52, max 15
    evaluaciones de f: media 11.52; de grad f: media 11.52
-   tiempo por ejecucion: media 0.655 ms
+   tiempo por ejecucion: media 1.385 ms
    ejecuciones con una sola evaluacion de f por iteracion (nfev = nit, es decir, paso completo alfa = 1 aceptado siempre): 29 de 29
    residuo KKT maximo: 7.81e-15 (tolerancia 1e-06)
    violacion maxima de cotas: 0.0e+00 en el punto final, 0.0e+00 en todos los iterados
@@ -79,7 +79,7 @@ SLSQP, n = 2: 29 ejecuciones
    terminacion exitosa (estado 0 de SciPy): 29 de 29
    iteraciones: min 1, media 11.79, max 17
    evaluaciones de f: media 11.79; de grad f: media 11.79
-   tiempo por ejecucion: media 0.616 ms
+   tiempo por ejecucion: media 2.565 ms
    ejecuciones con una sola evaluacion de f por iteracion (nfev = nit, es decir, paso completo alfa = 1 aceptado siempre): 29 de 29
    residuo KKT maximo: 3.81e-13 (tolerancia 1e-06)
    violacion maxima de cotas: 0.0e+00 en el punto final, 0.0e+00 en todos los iterados

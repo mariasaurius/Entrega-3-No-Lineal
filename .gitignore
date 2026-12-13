@@ -26,3 +26,9 @@ __pycache__/
 
 # Vista previa local del informe (no es la version de Overleaf)
 vista_previa.pdf
+
+# Video: entorno y archivos intermedios de Manim
+Video/.venv/
+Video/media/
+Video/audio/
+Video/salida/
